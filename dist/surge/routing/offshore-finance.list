@@ -1,18 +1,23 @@
 # Profile: offshore-finance (routing)
 # Source: https://github.com/marimario-labs/homelab-rules
-# Total: 32
+# Total: 38
 
 DOMAIN-SUFFIX,airwallex.com
+DOMAIN-SUFFIX,antbank.hk
+DOMAIN-SUFFIX,asia.ccb.com
 DOMAIN-SUFFIX,bochk.com
+DOMAIN-SUFFIX,citibank.com.hk
 DOMAIN-SUFFIX,dbs.com.hk
 DOMAIN-SUFFIX,dbs.com.sg
 DOMAIN-SUFFIX,dukascopy.bank
 DOMAIN-SUFFIX,dukascopy.com
 DOMAIN-SUFFIX,expat.hsbc.com
+DOMAIN-SUFFIX,fusionbank.com
 DOMAIN-SUFFIX,futuhk.com
 DOMAIN-SUFFIX,futunn.com
 DOMAIN-SUFFIX,hangseng.com
 DOMAIN-SUFFIX,hsbc.com.hk
+DOMAIN-SUFFIX,icbcasia.com
 DOMAIN-SUFFIX,ifastgb.com
 DOMAIN-SUFFIX,ifastnetwork.com
 DOMAIN-SUFFIX,ifastps.com
@@ -31,6 +36,7 @@ DOMAIN-SUFFIX,transferwise.com
 DOMAIN-SUFFIX,uob.com
 DOMAIN-SUFFIX,uob.com.hk
 DOMAIN-SUFFIX,uob.com.sg
+DOMAIN-SUFFIX,welab.bank
 DOMAIN-SUFFIX,wise.com
 DOMAIN-SUFFIX,za.group
 DOMAIN-SUFFIX,zen.com
