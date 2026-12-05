@@ -1,18 +1,23 @@
 # Profile: offshore-finance (routing)
 # Source: https://github.com/marimario-labs/homelab-rules
-# Total: 32
+# Total: 38
 
 +.airwallex.com
++.antbank.hk
++.asia.ccb.com
 +.bochk.com
++.citibank.com.hk
 +.dbs.com.hk
 +.dbs.com.sg
 +.dukascopy.bank
 +.dukascopy.com
 +.expat.hsbc.com
++.fusionbank.com
 +.futuhk.com
 +.futunn.com
 +.hangseng.com
 +.hsbc.com.hk
++.icbcasia.com
 +.ifastgb.com
 +.ifastnetwork.com
 +.ifastps.com
@@ -31,6 +36,7 @@
 +.uob.com
 +.uob.com.hk
 +.uob.com.sg
++.welab.bank
 +.wise.com
 +.za.group
 +.zen.com
