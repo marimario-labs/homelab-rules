@@ -200,7 +200,8 @@ python3 scripts/build.py
 ## CI / CD 流程
 
 每次向 `main` 分支提交或 PR 合并时，GitHub Actions 工作流将执行：
-1. 接入 `marimario-labs/ci-shared` tree-reuse 门禁，合并 PR 时自动比对树状态并跳过无改动重复构建。
-2. 自动拉取最新 `mihomo` 与 `sing-box` Linux 二进制。
-3. 运行 `scripts/build.py` 完整编译所有规则。
-4. 将编译好的 `dist/` 产物推送至 `release` 分支，实时刷新 jsDelivr 缓存。
+1. 自动拉取最新 `mihomo` 与 `sing-box` Linux 二进制。
+2. 运行 `scripts/build.py` 完整编译所有规则。
+3. 将编译好的 `dist/` 产物推送至 `release` 分支，实时刷新 jsDelivr 缓存。
+
+每次 push 到 `main` 都会完整构建并发布。这个工作流不接入 `marimario-labs/ci-shared` 的 tree-reuse 门禁：构建产物就是 `release` 分支的内容，合并 PR 时如果跳过构建，`release` 分支就不会更新。
