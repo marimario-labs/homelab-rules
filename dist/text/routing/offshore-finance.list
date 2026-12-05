@@ -1,14 +1,23 @@
 # Profile: offshore-finance (routing)
 # Source: https://github.com/marimario-labs/homelab-rules
-# Total: 18
+# Total: 32
 
 +.airwallex.com
++.bochk.com
++.dbs.com.hk
++.dbs.com.sg
 +.dukascopy.bank
 +.dukascopy.com
 +.expat.hsbc.com
++.futuhk.com
++.futunn.com
++.hangseng.com
++.hsbc.com.hk
 +.ifastgb.com
 +.ifastnetwork.com
 +.ifastps.com
++.itiger.com
++.longbridge.com
 +.mox.com
 +.n26.com
 +.ocbc.com
@@ -16,7 +25,12 @@
 +.payoneer.com
 +.revolut.com
 +.revolutcodes.com
++.sc.com
++.tigerbrokers.com
 +.transferwise.com
++.uob.com
++.uob.com.hk
++.uob.com.sg
 +.wise.com
 +.za.group
 +.zen.com

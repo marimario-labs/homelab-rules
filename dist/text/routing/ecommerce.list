@@ -1,8 +1,9 @@
 # Profile: ecommerce (routing)
 # Source: https://github.com/marimario-labs/homelab-rules
-# Total: 46
+# Total: 48
 
 +.affiliate.tiktokglobalshop.com
++.agentseller.temu.com
 +.amazon.ca
 +.amazon.co.jp
 +.amazon.co.uk
@@ -36,6 +37,7 @@
 +.seller-uk.tiktok.com
 +.seller-us.tiktok.com
 +.seller-vn.tiktok.com
++.seller.temu.com
 +.seller.tiktok.com
 +.shopee.com
 +.shopee.sg

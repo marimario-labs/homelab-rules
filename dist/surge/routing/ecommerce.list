@@ -1,8 +1,9 @@
 # Profile: ecommerce (routing)
 # Source: https://github.com/marimario-labs/homelab-rules
-# Total: 46
+# Total: 48
 
 DOMAIN-SUFFIX,affiliate.tiktokglobalshop.com
+DOMAIN-SUFFIX,agentseller.temu.com
 DOMAIN-SUFFIX,amazon.ca
 DOMAIN-SUFFIX,amazon.co.jp
 DOMAIN-SUFFIX,amazon.co.uk
@@ -36,6 +37,7 @@ DOMAIN-SUFFIX,seller-th.tiktok.com
 DOMAIN-SUFFIX,seller-uk.tiktok.com
 DOMAIN-SUFFIX,seller-us.tiktok.com
 DOMAIN-SUFFIX,seller-vn.tiktok.com
+DOMAIN-SUFFIX,seller.temu.com
 DOMAIN-SUFFIX,seller.tiktok.com
 DOMAIN-SUFFIX,shopee.com
 DOMAIN-SUFFIX,shopee.sg
