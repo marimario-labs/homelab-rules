@@ -18,7 +18,11 @@
 ### 规则分类与流量边界 (Rule Classification & Traffic Boundaries)
 
 - **Cross-border E-Commerce（跨境电商）**
-  专指面向海外市场的电商平台买家站、卖家中心（Seller Central）以及店铺运营 CDN。仅包含跨境平台，不收录中国大陆境内电商（如淘宝、京东、拼多多，后者默认走直连）。
+  专指面向海外市场的电商平台买家站、卖家中心（Seller Central）以及店铺运营 CDN。仅包含跨境平台，不收录中国大陆境内电商（如淘宝、京东、拼多多，后者默认走直连）。源文件按平台拆分，构建时合并成 `ecommerce-account`、`ecommerce-seller`、`ecommerce-buyer` 三个互不重复的聚合名单，以及包含全部条目的 `ecommerce`。
+- **Account Platform（账号平台）**
+  买家站和卖家后台共用登录域名、在网络层分不开的跨境电商平台（Amazon、eBay、Etsy、Shopee、Walmart、Shopify）。持有账号时整个平台指向同一个固定出口，对应 `ecommerce-account`。
+- **Seller Console（卖家后台）**
+  登录域名和买家站分开的卖家管理后台（如 `seller.temu.com`、`sellercenter.lazada.sg`），对应 `ecommerce-seller`。它排在买家名单之前求值，所以可以放在买家站的域名之下。
 - **Ad Console（广告投放控制台）**
   广告投放优化师用于管理广告账户、投放计划与预算的 Web 管理后台（如 Google Ads、Meta Business Suite、TikTok for Business）。
 - **Pixel / Attribution Tracking（转化打点与归因追踪）**
