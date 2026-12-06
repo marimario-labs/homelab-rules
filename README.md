@@ -230,10 +230,12 @@ mihomo -t -f mihomo.yaml
 - `🏪 海外平台`、`🗽 美国金融` 和各地区组是手动选择的组，默认选中第一个匹配到的节点。机场里没有匹配的节点时，组里只有 REJECT，对应的站点会连不上，这是有意的：有账号的站点不应该换到普通节点上。
 - 规则集从 `fastly.jsdelivr.net` 下载，下载连接固定使用 DIRECT。启动时规则集还没有载入，下载连接如果按规则匹配，会按最后一条规则处理，交给 `🐟 漏网之鱼`。
 - 广告拦截使用 MetaCubeX 的 `category-ads-all`。skk 的名单没有 Mihomo 可以直接引用的格式，所以这里的拦截范围和 Surge 配置里的不同。
+- DNS 上游都写成 IP，并且写了 `proxy-server-nameserver`。luci-app-nikki 的设置里可以打开 `respect-rules`，打开以后 DNS 查询也按规则匹配：域名写法的 `doh.pub` 会被 `doh_domain` 规则拒绝，没有 `proxy-server-nameserver` 时 Mihomo 不接受整份配置。
+- PayPal 的网站会拒绝一部分机场的住宅节点。2026-12-06 测试时，所用机场的四个住宅节点都连不上 `www.paypal.com`，DIRECT 可以。`💳 贝宝支付` 默认用 `🏪 海外平台`，要先确认选中的节点能打开 PayPal。
 - `gateway.yaml` 里 TUN 的 `auto-route`、`auto-redirect`、`auto-detect-interface` 都是 `false`，转发规则由 luci-app-nikki 设置。
 - `python3 scripts/build.py` 会检查模板引用的规则集都在构建产物的范围内，引用了不存在的规则集时构建失败。
 
-验证情况（2026-12-06，Mihomo v1.19.34）：`desktop` 和 `gateway` 的渲染结果都通过 `mihomo -t`。`desktop` 在 macOS 上运行过一次，24 个规则集全部载入，16 个测试请求都命中预期的规则和策略。`gateway` 还没有在路由器或 luci-app-nikki 上运行过，TUN、DNS 劫持和局域网设备的分流都没有验证。
+验证情况（2026-12-06）：`desktop` 和 `gateway` 的渲染结果都通过 `mihomo -t`。`desktop` 在 macOS 上用 Mihomo v1.19.34 运行过一次，24 个规则集全部载入，16 个测试请求都命中预期的规则和策略。`gateway` 在 PVE 上的 ImmortalWrt 25.12.2 虚拟机里由 luci-app-nikki 启动过（Mihomo `alpha-ac017cd`，`respect-rules` 打开，luci-app-nikki 的 mixin 文件关闭）：24 个规则集全部载入，路由器自己发出的 16 个请求和另一台设备经代理端口发出的 16 个请求都命中预期的规则和策略，DNS 监听端口对局域网设备返回 fake-ip，默认组的出口在 HK。没有验证的两项：局域网设备把这台路由器当网关时的透明转发；mixin 文件和模板同时启用。第一次启动时 Mihomo 因为缺少 `proxy-server-nameserver` 拒绝了配置，模板因此加上了这一项。
 
 ---
 
