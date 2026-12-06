@@ -40,6 +40,8 @@
 │   ├── singbox/                  # sing-box 源码格式 (.json)
 │   ├── mrs/                      # Mihomo 规则集二进制 (.mrs)
 │   └── srs/                      # sing-box 规则集二进制 (.srs)
+├── templates/
+│   └── mihomo/                   # Mihomo 配置模板（gateway.yaml、desktop.yaml、config.yaml）
 └── .github/workflows/
     └── build.yml                 # GitHub Actions 自动构建与发布流水线
 ```
@@ -155,7 +157,7 @@ RULE-SET,https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/sur
 
 #### 卖家后台直连 module
 
-只用自己的机场 profile 的 Surge 用户可以安装 module，Temu、Lazada 的卖家后台和速卖通走 DIRECT，规则插在规则列表最前面，其余流量不变。module 由 `temu-seller`、`lazada-seller`、`aliexpress` 生成，规则只用内置策略 DIRECT：
+只用自己的机场 profile 的 Surge 用户可以安装 module，Temu、Lazada 的卖家后台和速卖通使用 DIRECT，规则插在规则列表最前面，其余流量不变。module 由 `temu-seller`、`lazada-seller`、`aliexpress` 生成，规则只用内置策略 DIRECT：
 
 ```text
 surge:///install-module?url=https%3A%2F%2Ffastly.jsdelivr.net%2Fgh%2Fmarimario-labs%2Fhomelab-rules%40release%2Fsurge%2Fmodules%2Fecommerce-seller-direct.sgmodule
@@ -179,6 +181,59 @@ module 的启用状态不会在设备之间同步，每台设备要各装一次�
 - `ecommerce-account`、`ecommerce-seller`、`ecommerce-buyer` 互不重复，构建时发现同一个条目出现在两个聚合名单里，或者 `ecommerce-account` 的域名和 `ecommerce-buyer` 的域名有包含关系，构建会失败并报出条目。
 - 三个聚合名单指向不同的策略时，按 account、seller、buyer 的顺序写规则。`seller.temu.com` 和 `login.lazada.com` 同时落在买家名单的 `temu.com`、`lazada.com` 之下，卖家名单必须排在买家名单前面。
 - `aliexpress` 和 `tiktok-shop` 不在前三个聚合名单里，需要时单独引用。
+
+---
+
+## Mihomo 配置模板
+
+`templates/mihomo/` 是给只用自己机场订阅的 Mihomo 用户准备的整份配置，策略组和规则的顺序与上面推荐的顺序一致，分为三个文件：
+
+| 文件 | 内容 |
+|---|---|
+| `gateway.yaml` | 在路由器上运行时放在配置开头的部分：监听 7890 端口，允许局域网设备连接，开启 TUN，关闭进程匹配 |
+| `desktop.yaml` | 在电脑上运行时放在配置开头的部分：监听 7890 端口，只允许本机连接，不开启 TUN，按进程名匹配规则 |
+| `config.yaml` | 两种运行方式共用的部分：DNS、嗅探、机场订阅、策略组和规则 |
+
+模板里有五个占位符，渲染时由使用者的参数替换：
+
+| 占位符 | 含义 |
+|---|---|
+| `{{SUBSCRIPTION_URL}}` | 机场订阅链接。内容可以是带 `proxies:` 的 YAML，也可以是 v2ray 或 xray 格式的分享链接 |
+| `{{CONTROLLER_SECRET}}` | 控制 API 的口令 |
+| `{{DNS_LISTEN}}` | DNS 的监听地址，路由器上是 `[::]:1053`，电脑上留空 |
+| `{{RESIDENTIAL_FILTER}}` | 筛选住宅代理节点的正则表达式，决定 `🏪 海外平台` 的成员 |
+| `{{RESIDENTIAL_US_FILTER}}` | 筛选美国住宅代理节点的正则表达式，决定 `🗽 美国金融` 的成员 |
+
+生成一份配置的步骤：
+
+1. 新建一个参数文件，字段如下面的例子。`residential_filter` 和 `us_filter` 可以省略，省略时按节点名里的 `家宽`、`住宅`、`ISP`、`Residential`、`Static` 等字样筛选。
+2. 把 `gateway.yaml`（路由器）或 `desktop.yaml`（电脑）和 `config.yaml` 按这个顺序拼接成一个文件。
+3. 用参数值替换文件里的占位符。
+4. 运行 `mihomo -t -f <生成的文件>` 检查语法。
+
+```json
+{
+  "target": "desktop",
+  "subscription_url": "https://example.com/subscribe/REPLACE-ME",
+  "controller_secret": "REPLACE-ME"
+}
+```
+
+```bash
+cat templates/mihomo/desktop.yaml templates/mihomo/config.yaml > mihomo.yaml
+mihomo -t -f mihomo.yaml
+```
+
+使用时要注意：
+
+- 订阅链接和控制 API 的口令是秘密，生成后的配置不要公开。
+- `🏪 海外平台`、`🗽 美国金融` 和各地区组是手动选择的组，默认选中第一个匹配到的节点。机场里没有匹配的节点时，组里只有 REJECT，对应的站点会连不上，这是有意的：有账号的站点不应该换到普通节点上。
+- 规则集从 `fastly.jsdelivr.net` 下载，下载连接固定使用 DIRECT。启动时规则集还没有载入，下载连接如果按规则匹配，会按最后一条规则处理，交给 `🐟 漏网之鱼`。
+- 广告拦截使用 MetaCubeX 的 `category-ads-all`。skk 的名单没有 Mihomo 可以直接引用的格式，所以这里的拦截范围和 Surge 配置里的不同。
+- `gateway.yaml` 里 TUN 的 `auto-route`、`auto-redirect`、`auto-detect-interface` 都是 `false`，转发规则由 luci-app-nikki 设置。
+- `python3 scripts/build.py` 会检查模板引用的规则集都在构建产物的范围内，引用了不存在的规则集时构建失败。
+
+验证情况（2026-12-06，Mihomo v1.19.34）：`desktop` 和 `gateway` 的渲染结果都通过 `mihomo -t`。`desktop` 在 macOS 上运行过一次，24 个规则集全部载入，16 个测试请求都命中预期的规则和策略。`gateway` 还没有在路由器或 luci-app-nikki 上运行过，TUN、DNS 劫持和局域网设备的分流都没有验证。
 
 ---
 

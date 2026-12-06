@@ -1,0 +1,15 @@
+# 桌面客户端（Clash Verge Rev、Mihomo Party、ClashX Meta）导入的 mihomo 配置。
+# 系统代理和 TUN 由客户端自己的设置决定，这里只写 mihomo 的监听端口和控制接口。
+mixed-port: 7890
+allow-lan: false
+mode: rule
+find-process-mode: strict
+log-level: warning
+ipv6: false
+unified-delay: true
+tcp-concurrent: true
+external-controller: 127.0.0.1:9090
+secret: "{{CONTROLLER_SECRET}}"
+profile:
+  store-selected: true
+  store-fake-ip: true

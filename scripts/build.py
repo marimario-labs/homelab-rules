@@ -278,6 +278,20 @@ def generate_singbox_json(parsed, out_path: Path):
         f.write("\n")
 
 
+HOMELAB_RULE_SET = re.compile(r"homelab-rules@release/mrs/([a-z-]+)/([a-z0-9-]+)\.mrs")
+
+
+def validate_templates(template_dir: Path, built_names):
+    """A mihomo template may only download rule sets that this build publishes and that are not empty."""
+    referenced = set()
+    for template in sorted(template_dir.glob("*.yaml")):
+        referenced.update(HOMELAB_RULE_SET.findall(template.read_text(encoding="utf-8")))
+    missing = sorted(name for name in referenced if name not in built_names)
+    if missing:
+        sys.exit("templates reference rule sets that are not built: "
+                 + ", ".join("/".join(name) for name in missing))
+
+
 def compile_mrs(text_path: Path, mrs_path: Path, has_cidr: bool, has_domain: bool):
     """Compile Mihomo MRS binary using mihomo convert-ruleset."""
     if not shutil.which("mihomo"):
@@ -364,11 +378,14 @@ def main():
 
     built_counts = {"surge": 0, "text": 0, "singbox": 0, "mrs": 0, "srs": 0}
     parsed_by_name = {}
+    built_names = set()
 
     for src_file in list_files:
         category = src_file.parent.name
         name = src_file.stem
         parsed = parse_source_file(src_file)
+        if any(parsed.values()):
+            built_names.add((category, name))
         if category == "routing":
             parsed_by_name[name] = parsed
         for fmt in build_list(parsed, category, name, dist_dir, has_mihomo, has_singbox):
@@ -378,8 +395,11 @@ def main():
                   for name, members in AGGREGATES.items()}
     check_disjoint(aggregates)
     for name, parsed in aggregates.items():
+        built_names.add(("routing", name))
         for fmt in build_list(parsed, "routing", name, dist_dir, has_mihomo, has_singbox):
             built_counts[fmt] += 1
+
+    validate_templates(root_dir / "templates" / "mihomo", built_names)
 
     for module_name, spec in MODULES.items():
         parsed = merge_parsed(parsed_by_name[member] for member in spec["lists"])
