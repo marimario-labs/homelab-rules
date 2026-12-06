@@ -1,10 +1,16 @@
 # Profile: ads-allow (routing)
 # Source: https://github.com/marimario-labs/homelab-rules
-# Total: 29
+# Total: 35
 
++.adjust.com
++.adjust.net.in
++.adjust.world
++.appsflyer.com
++.appsflyersdk.com
 +.google-analytics.com
 +.googleadservices.com
 +.googletagmanager.com
++.onelink.me
 ads.google.com
 ads.linkedin.com
 ads.microsoft.com

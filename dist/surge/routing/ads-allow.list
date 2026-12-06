@@ -1,10 +1,16 @@
 # Profile: ads-allow (routing)
 # Source: https://github.com/marimario-labs/homelab-rules
-# Total: 29
+# Total: 35
 
+DOMAIN-SUFFIX,adjust.com
+DOMAIN-SUFFIX,adjust.net.in
+DOMAIN-SUFFIX,adjust.world
+DOMAIN-SUFFIX,appsflyer.com
+DOMAIN-SUFFIX,appsflyersdk.com
 DOMAIN-SUFFIX,google-analytics.com
 DOMAIN-SUFFIX,googleadservices.com
 DOMAIN-SUFFIX,googletagmanager.com
+DOMAIN-SUFFIX,onelink.me
 DOMAIN,ads.google.com
 DOMAIN,ads.linkedin.com
 DOMAIN,ads.microsoft.com

@@ -31,9 +31,15 @@
         "tagmanager.google.com"
       ],
       "domain_suffix": [
+        "adjust.com",
+        "adjust.net.in",
+        "adjust.world",
+        "appsflyer.com",
+        "appsflyersdk.com",
         "google-analytics.com",
         "googleadservices.com",
-        "googletagmanager.com"
+        "googletagmanager.com",
+        "onelink.me"
       ]
     }
   ]
