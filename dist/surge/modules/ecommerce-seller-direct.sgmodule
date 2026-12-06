@@ -1,0 +1,18 @@
+#!name=电商卖家后台直连
+#!desc=Temu、Lazada 的卖家后台和速卖通走 DIRECT，规则插在规则列表最前面。由 marimario-labs/homelab-rules 生成。
+
+[Rule]
+DOMAIN-SUFFIX,agentseller.temu.com,DIRECT
+DOMAIN-SUFFIX,aliexpress.com,DIRECT
+DOMAIN-SUFFIX,aliexpress.us,DIRECT
+DOMAIN-SUFFIX,gsp.lazada.com,DIRECT
+DOMAIN-SUFFIX,lazada-seller.cn,DIRECT
+DOMAIN-SUFFIX,login.lazada.com,DIRECT
+DOMAIN-SUFFIX,seller.temu.com,DIRECT
+DOMAIN-SUFFIX,sellercenter.lazada.co.id,DIRECT
+DOMAIN-SUFFIX,sellercenter.lazada.co.th,DIRECT
+DOMAIN-SUFFIX,sellercenter.lazada.com,DIRECT
+DOMAIN-SUFFIX,sellercenter.lazada.com.my,DIRECT
+DOMAIN-SUFFIX,sellercenter.lazada.com.ph,DIRECT
+DOMAIN-SUFFIX,sellercenter.lazada.sg,DIRECT
+DOMAIN-SUFFIX,sellercenter.lazada.vn,DIRECT

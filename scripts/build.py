@@ -20,6 +20,41 @@ COMMON_TWO_PART_TLDS = {
     "com.hk", "org.hk", "net.hk", "edu.hk", "gov.hk", "idv.hk",
     "com.tw", "org.tw", "net.tw", "idv.tw",
     "com.au", "net.au", "org.au",
+    "com.sg", "net.sg", "org.sg", "edu.sg", "gov.sg",
+    "com.my", "net.my", "org.my", "edu.my", "gov.my",
+    "co.id", "or.id", "web.id", "ac.id", "sch.id", "go.id", "net.id",
+    "co.th", "in.th", "go.th", "ac.th", "net.th", "or.th",
+    "com.ph", "net.ph", "org.ph", "edu.ph", "gov.ph",
+    "com.vn", "net.vn", "org.vn", "edu.vn", "gov.vn", "int.vn",
+    "com.br", "net.br", "org.br", "gov.br",
+    "com.mx", "net.mx", "org.mx", "gob.mx", "edu.mx",
+    "com.ar", "net.ar", "org.ar", "edu.ar", "gob.ar",
+    "com.tr", "net.tr", "org.tr", "edu.tr", "gov.tr",
+    "co.in", "net.in", "org.in", "firm.in", "gen.in", "ind.in", "edu.in", "gov.in",
+    "co.kr", "or.kr", "pe.kr", "re.kr",
+    "co.nz", "net.nz", "org.nz", "ac.nz", "govt.nz",
+    "co.za", "net.za", "org.za", "web.za", "gov.za",
+    "com.ua", "net.ua", "org.ua",
+}
+
+# Aggregates are built from the source lists named here and published like a source list.
+# The three ecommerce-* aggregates are routed to different policies, so each entry belongs
+# to one of them.
+ECOMMERCE_AGGREGATES = {
+    "ecommerce-account": ["amazon", "ebay", "etsy", "shopee", "walmart", "shopify"],
+    "ecommerce-seller": ["temu-seller", "lazada-seller"],
+    "ecommerce-buyer": ["temu-buyer", "lazada-buyer", "marketplaces"],
+}
+AGGREGATES = dict(ECOMMERCE_AGGREGATES)
+AGGREGATES["ecommerce"] = sum(ECOMMERCE_AGGREGATES.values(), []) + ["tiktok-shop", "aliexpress"]
+
+# Surge modules cannot define policies, so module rules use the built-in policy DIRECT.
+MODULES = {
+    "ecommerce-seller-direct": {
+        "title": "电商卖家后台直连",
+        "desc": "Temu、Lazada 的卖家后台和速卖通走 DIRECT，规则插在规则列表最前面。由 marimario-labs/homelab-rules 生成。",
+        "lists": ECOMMERCE_AGGREGATES["ecommerce-seller"] + ["aliexpress"],
+    },
 }
 
 
@@ -116,6 +151,55 @@ def parse_source_file(file_path: Path):
         "full": sorted(full_domains),
         "wildcard": sorted(wildcards),
     }
+
+
+def merge_parsed(parsed_lists):
+    """Merge parsed lists into one parsed dict."""
+    merged = {key: set() for key in ("cidr", "suffix", "full", "wildcard")}
+    for parsed in parsed_lists:
+        for key in merged:
+            merged[key].update(parsed[key])
+    return {key: sorted(values) for key, values in merged.items()}
+
+
+def validate_aggregates(routing_names):
+    for name, members in AGGREGATES.items():
+        if name in routing_names:
+            sys.exit(f"{name} is an aggregate; remove src/routing/{name}.list")
+        missing = [member for member in members if member not in routing_names]
+        if missing:
+            sys.exit(f"{name} refers to missing lists: {', '.join(missing)}")
+
+
+def check_disjoint(aggregates):
+    """Seller hosts may sit below a buyer suffix; anything else must belong to one aggregate."""
+    names = list(ECOMMERCE_AGGREGATES)
+    for index, name in enumerate(names):
+        for other in names[index + 1:]:
+            for key in ("suffix", "full", "wildcard"):
+                common = set(aggregates[name][key]) & set(aggregates[other][key])
+                if common:
+                    sys.exit(f"{name} and {other} both contain: {', '.join(sorted(common))}")
+
+    account_suffixes = aggregates["ecommerce-account"]["suffix"]
+    for suffix in account_suffixes:
+        overlap = [s for s in aggregates["ecommerce-buyer"]["suffix"]
+                   if suffix == s or suffix.endswith(f".{s}") or s.endswith(f".{suffix}")]
+        if overlap:
+            sys.exit(f"ecommerce-account entry {suffix} overlaps ecommerce-buyer: {', '.join(overlap)}")
+
+
+def generate_surge_module(parsed, out_path: Path, spec: dict):
+    """Generate a Surge module; its rules are inserted at the top of the profile's rule list."""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    lines = [f"#!name={spec['title']}", f"#!desc={spec['desc']}", "", "[Rule]"]
+    for item in parsed["suffix"]:
+        lines.append(f"DOMAIN-SUFFIX,{item},DIRECT")
+    for item in parsed["full"]:
+        lines.append(f"DOMAIN,{item},DIRECT")
+
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
 
 
 def generate_surge(parsed, out_path: Path, category: str, name: str):
@@ -233,6 +317,33 @@ def compile_srs(json_path: Path, srs_path: Path):
         return False
 
 
+def build_list(parsed, category: str, name: str, dist_dir: Path, has_mihomo: bool, has_singbox: bool):
+    """Write all formats of one list and return the formats written."""
+    generate_surge(parsed, dist_dir / "surge" / category / f"{name}.list", category, name)
+    text_path = dist_dir / "text" / category / f"{name}.list"
+    generate_mihomo_text(parsed, text_path, category, name)
+    json_path = dist_dir / "singbox" / category / f"{name}.json"
+    generate_singbox_json(parsed, json_path)
+    written = ["surge", "text", "singbox"]
+
+    rule_count = sum(len(v) for v in parsed.values())
+    has_domain = bool(parsed["suffix"] or parsed["full"] or parsed["wildcard"])
+    has_cidr = bool(parsed["cidr"])
+
+    if has_mihomo and rule_count > 0:
+        mrs_path = dist_dir / "mrs" / category / f"{name}.mrs"
+        if compile_mrs(text_path, mrs_path, has_cidr=has_cidr, has_domain=has_domain):
+            written.append("mrs")
+
+    if has_singbox and rule_count > 0:
+        srs_path = dist_dir / "srs" / category / f"{name}.srs"
+        if compile_srs(json_path, srs_path):
+            written.append("srs")
+
+    print(f"Built {category}/{name} ({rule_count} rules)")
+    return written
+
+
 def main():
     root_dir = Path(__file__).resolve().parent.parent
     src_dir = root_dir / "src"
@@ -249,47 +360,31 @@ def main():
         print("No .list files found in src/", file=sys.stderr)
         sys.exit(1)
 
+    validate_aggregates({f.stem for f in list_files if f.parent.name == "routing"})
+
     built_counts = {"surge": 0, "text": 0, "singbox": 0, "mrs": 0, "srs": 0}
+    parsed_by_name = {}
 
     for src_file in list_files:
         category = src_file.parent.name
         name = src_file.stem
-        rel_path = f"{category}/{name}"
-
         parsed = parse_source_file(src_file)
-        rule_count = sum(len(v) for v in parsed.values())
+        if category == "routing":
+            parsed_by_name[name] = parsed
+        for fmt in build_list(parsed, category, name, dist_dir, has_mihomo, has_singbox):
+            built_counts[fmt] += 1
 
-        # 1. Surge list
-        surge_path = dist_dir / "surge" / category / f"{name}.list"
-        generate_surge(parsed, surge_path, category, name)
-        built_counts["surge"] += 1
+    aggregates = {name: merge_parsed(parsed_by_name[member] for member in members)
+                  for name, members in AGGREGATES.items()}
+    check_disjoint(aggregates)
+    for name, parsed in aggregates.items():
+        for fmt in build_list(parsed, "routing", name, dist_dir, has_mihomo, has_singbox):
+            built_counts[fmt] += 1
 
-        # 2. Mihomo text list
-        text_path = dist_dir / "text" / category / f"{name}.list"
-        generate_mihomo_text(parsed, text_path, category, name)
-        built_counts["text"] += 1
-
-        # 3. sing-box JSON
-        json_path = dist_dir / "singbox" / category / f"{name}.json"
-        generate_singbox_json(parsed, json_path)
-        built_counts["singbox"] += 1
-
-        has_domain = bool(parsed["suffix"] or parsed["full"] or parsed["wildcard"])
-        has_cidr = bool(parsed["cidr"])
-
-        # 4. Mihomo MRS
-        if has_mihomo and rule_count > 0:
-            mrs_path = dist_dir / "mrs" / category / f"{name}.mrs"
-            if compile_mrs(text_path, mrs_path, has_cidr=has_cidr, has_domain=has_domain):
-                built_counts["mrs"] += 1
-
-        # 5. sing-box SRS
-        if has_singbox and rule_count > 0:
-            srs_path = dist_dir / "srs" / category / f"{name}.srs"
-            if compile_srs(json_path, srs_path):
-                built_counts["srs"] += 1
-
-        print(f"Built {rel_path} ({rule_count} rules)")
+    for module_name, spec in MODULES.items():
+        parsed = merge_parsed(parsed_by_name[member] for member in spec["lists"])
+        generate_surge_module(parsed, dist_dir / "surge" / "modules" / f"{module_name}.sgmodule", spec)
+        print(f"Built surge/modules/{module_name}.sgmodule ({sum(len(v) for v in parsed.values())} rules)")
 
     print("\nBuild summary:")
     for fmt, count in built_counts.items():

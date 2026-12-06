@@ -21,14 +21,21 @@
 │       ├── remote-control.list   # 远程桌面与控制服务（Tailscale, ToDesk, 向日葵, GameViewer 等）
 │       ├── offshore-finance.list # 离岸金融（Wise, OCBC, iFast, HSBC Expat 等全球离岸与数字银行）
 │       ├── us-finance.list       # 美国金融（Chase, BoA, Citi, Capital One, Schwab, Fidelity 等美国本土金融）
-│       ├── ecommerce.list        # 跨境电商（Amazon, Shopify, eBay, Etsy, TikTok Shop 等平台与卖家后台）
-│       ├── ads-allow.list        # 广告投放放行名单（Google Ads, Meta Business/Pixel, TikTok Ads 投放与转化追踪）
+│       ├── amazon.list, ebay.list, etsy.list, shopee.list, walmart.list, shopify.list, aliexpress.list
+│       │                         # 跨境电商平台，每个平台一个文件
+│       ├── temu-seller.list, lazada-seller.list
+│       │                         # 卖家后台的登录域名，和买家站分开
+│       ├── temu-buyer.list, lazada-buyer.list, marketplaces.list
+│       │                         # 买家站点
+│       ├── tiktok-shop.list      # TikTok Shop 与跨境卖家后台
+│       ├── ads-allow.list        # 海外广告投放放行名单（Google Ads, Meta Business/Pixel, TikTok Ads 投放与转化追踪）
+│       ├── ads-allow-cn.list     # 国内广告投放后台（腾讯广告、巨量引擎）
 │       ├── landing-override.list # 强制住宅/落地出站名单
 │       └── direct-override.list  # 强制直连出站名单
 ├── scripts/
 │   └── build.py                  # 多格式转换与编译脚本
 ├── dist/                         # 导出产物（发布至 release 分支）
-│   ├── surge/                    # Surge 格式 (.list)
+│   ├── surge/                    # Surge 格式 (.list) 与 module (.sgmodule)
 │   ├── text/                     # Mihomo 纯文本格式 (.list)
 │   ├── singbox/                  # sing-box 源码格式 (.json)
 │   ├── mrs/                      # Mihomo 规则集二进制 (.mrs)
@@ -146,6 +153,33 @@ RULE-SET,https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/sur
 RULE-SET,https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/surge/routing/cloud-console.list,PROXY
 ```
 
+#### 卖家后台直连 module
+
+只用自己的机场 profile 的 Surge 用户可以安装 module，Temu、Lazada 的卖家后台和速卖通走 DIRECT，规则插在规则列表最前面，其余流量不变。module 由 `temu-seller`、`lazada-seller`、`aliexpress` 生成，规则只用内置策略 DIRECT：
+
+```text
+surge:///install-module?url=https%3A%2F%2Ffastly.jsdelivr.net%2Fgh%2Fmarimario-labs%2Fhomelab-rules%40release%2Fsurge%2Fmodules%2Fecommerce-seller-direct.sgmodule
+```
+
+module 的启用状态不会在设备之间同步，每台设备要各装一次。
+
+---
+
+## 跨境电商名单的拆分与聚合
+
+跨境电商的源文件按平台拆分，`scripts/build.py` 再把它们合并成四个聚合名单，聚合名单和其他名单一样发布到 `release` 分支：
+
+| 聚合名单 | 由哪些源文件合并 | 用途 |
+|---|---|---|
+| `ecommerce-account` | amazon, ebay, etsy, shopee, walmart, shopify | 有账号的平台。买家站和卖家后台共用登录域名，网络层分不开，整个平台指向同一个出口 |
+| `ecommerce-seller` | temu-seller, lazada-seller | 登录域名和买家站分开的卖家后台 |
+| `ecommerce-buyer` | temu-buyer, lazada-buyer, marketplaces | 买家站点 |
+| `ecommerce` | 上面三个聚合名单的全部源文件，加 tiktok-shop 和 aliexpress | 2026-10-30 起发布的地址，内容保持可用 |
+
+- `ecommerce-account`、`ecommerce-seller`、`ecommerce-buyer` 互不重复，构建时发现同一个条目出现在两个聚合名单里，或者 `ecommerce-account` 的域名和 `ecommerce-buyer` 的域名有包含关系，构建会失败并报出条目。
+- 三个聚合名单指向不同的策略时，按 account、seller、buyer 的顺序写规则。`seller.temu.com` 和 `login.lazada.com` 同时落在买家名单的 `temu.com`、`lazada.com` 之下，卖家名单必须排在买家名单前面。
+- `aliexpress` 和 `tiktok-shop` 不在前三个聚合名单里，需要时单独引用。
+
 ---
 
 ## 规则链推荐优先级顺序 (Rule Precedence)
@@ -156,12 +190,15 @@ RULE-SET,https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/sur
 1. direct-override       -> DIRECT                # 强制直连例外
 2. landing-override      -> 住宅/固定落地          # 强制住宅/专用落地例外
 3. ads-allow             -> 代理 / 白名单放行      # 必须置于通用 AdBlock (category-ads-all/REJECT) 之前
+   ads-allow-cn           -> DIRECT                # 同上，国内广告投放后台
 4. (广告拦截规则)        -> REJECT                # 可选：通用广告拦截
 5. remote-control        -> DIRECT / 专线          # 远程桌面与运维穿透
 6. cloud-console         -> 稳定代理              # 云厂商控制台（置于通用 CDN/S3 规则之前）
 7. us-finance            -> 🇺🇸 美国落地           # 美国银行与券商（强风控，禁 urltest）
 8. offshore-finance      -> 🇸🇬 狮城/欧洲落地      # 离岸与多币种金融
-9. ecommerce             -> 住宅/专用落地          # 跨境电商卖家后台（必须置于通用 geosite-tiktok 之前）
+9. ecommerce-account     -> 固定出口              # 有账号的电商平台，整个平台保持同一个出口
+   ecommerce-seller       -> 住宅/专用落地或 DIRECT # 跨境电商卖家后台（必须置于通用 geosite-tiktok 之前）
+   ecommerce-buyer        -> 代理                  # 买家站点，排在上面两个之后
 10. (通用业务组)         -> 各对应策略组          # TikTok (消费端), Meta, Google, YouTube, Netflix 等
 11. geosite-cn           -> DIRECT                # 国内域名直连
 12. geoip-cn             -> DIRECT                # 国内 IP 直连

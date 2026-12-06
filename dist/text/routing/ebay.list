@@ -1,0 +1,10 @@
+# Profile: ebay (routing)
+# Source: https://github.com/marimario-labs/homelab-rules
+# Total: 6
+
++.ebay.co.uk
++.ebay.com
++.ebay.de
++.ebayimg.com
++.ebayinc.com
++.ebaystatic.com
