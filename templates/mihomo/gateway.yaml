@@ -1,0 +1,26 @@
+# 路由器上由 luci-app-nikki 启动的 mihomo。nikki 自己建立 TUN 设备并设置防火墙，
+# 所以 TUN 这里只写设备名和 DNS 劫持，路由由 nikki 的脚本添加。
+mixed-port: 7890
+allow-lan: true
+bind-address: '*'
+mode: rule
+find-process-mode: 'off'
+log-level: warning
+ipv6: false
+unified-delay: true
+tcp-concurrent: true
+external-controller: 0.0.0.0:9090
+secret: "{{CONTROLLER_SECRET}}"
+profile:
+  store-selected: true
+  store-fake-ip: true
+tun:
+  enable: true
+  stack: mixed
+  device: nikki
+  dns-hijack:
+    - any:53
+    - tcp://any:53
+  auto-route: false
+  auto-redirect: false
+  auto-detect-interface: false

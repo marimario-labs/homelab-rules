@@ -1,0 +1,361 @@
+# generate.py 把本文件拼在 gateway.yaml 或 desktop.yaml 之后，并替换下面这些占位符：
+#   SUBSCRIPTION_URL       机场的订阅链接，节点由它提供。
+#   DNS_LISTEN             gateway 版是 "  listen: '[::]:1053'"，desktop 版是空字符串。
+#   RESIDENTIAL_FILTER     从机场节点里挑出固定出口节点的正则，默认值写在 generate.py 里。
+#   RESIDENTIAL_US_FILTER  同上，限定美国。
+# 模板里每个占位符写成两层花括号，这里不写出来，免得生成时被替换成订阅链接。
+# 规则集来自 marimario-labs/homelab-rules 的 release 分支和 MetaCubeX 的 meta-rules-dat，
+# 都通过 fastly.jsdelivr.net 下载，国内网络可以直连。
+
+anchors:
+  # 规则集用 DIRECT 下载。启动时规则集还没有载入，不写 proxy 的话下载连接会按规则匹配，落到兜底策略上。
+  # fastly.jsdelivr.net 在国内可以直连，所以不经过节点。
+  rule-provider-domain: &rule-provider-domain
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+  rule-provider-ip: &rule-provider-ip
+    type: http
+    behavior: ipcidr
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+
+sniffer:
+  enable: true
+  force-dns-mapping: true
+  parse-pure-ip: true
+  sniff:
+    HTTP:
+      ports:
+        - 80
+        - 8080-8880
+      override-destination: true
+    TLS:
+      ports:
+        - 443
+        - 8443
+      override-destination: true
+    QUIC:
+      ports:
+        - 443
+        - 8443
+      override-destination: true
+  force-domain:
+    - rule-set:sniffer_force_domain
+  skip-domain:
+    - rule-set:sniffer_skip_domain
+
+dns:
+  enable: true
+{{DNS_LISTEN}}
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter-mode: blacklist
+  fake-ip-filter:
+    - +.lan
+    - +.local
+    - rule-set:fakeip_filter
+  # 国内域名由国内 DNS 解析。国外域名走代理，实际解析在节点上进行，所以这里不配置国外 DNS。
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  nameserver:
+    - https://223.5.5.5/dns-query
+    - https://doh.pub/dns-query
+
+proxy-providers:
+  airport:
+    type: http
+    url: "{{SUBSCRIPTION_URL}}"
+    path: ./providers/proxy/airport.yaml
+    interval: 86400
+    proxy: DIRECT
+    # 机场经常在节点列表里放流量和到期信息的条目，这些条目不是节点，要排除。
+    exclude-filter: "(?i).*(\\d+\\.?\\d*\\s*[GMK]B|官网|剩余|流量|到期|过期|重置|套餐|通知|公告|群|频道|traffic|expire|reset)"
+    health-check:
+      enable: true
+      url: https://cp.cloudflare.com
+      interval: 300
+      timeout: 5000
+      lazy: true
+      expected-status: 204
+
+proxy-groups:
+  - name: 🚀 默认代理
+    type: select
+    proxies:
+      - ♻️ 自动选择
+      - 🇺🇸 美国节点
+      - 🇭🇰 香港节点
+      - 🇯🇵 日本节点
+      - 🇸🇬 狮城节点
+      - 🇹🇼 台湾节点
+      - 🎯 指定节点
+
+  - name: ♻️ 自动选择
+    type: url-test
+    include-all-providers: true
+    url: https://cp.cloudflare.com
+    interval: 300
+    tolerance: 50
+    lazy: true
+    empty-fallback: REJECT
+
+  - name: 🇺🇸 美国节点
+    type: select
+    include-all-providers: true
+    filter: "(?i)美国|美东|美西|🇺🇸|\\bUS\\b|USA\\b|United States|洛杉矶|圣何塞|硅谷|西雅图|凤凰城|纽约|芝加哥|达拉斯|阿什本|波特兰|迈阿密"
+    empty-fallback: REJECT
+
+  - name: 🇭🇰 香港节点
+    type: select
+    include-all-providers: true
+    filter: "(?i)香港|🇭🇰|\\bHK\\b|Hong ?Kong"
+    empty-fallback: REJECT
+
+  - name: 🇯🇵 日本节点
+    type: select
+    include-all-providers: true
+    filter: "(?i)日本|🇯🇵|\\bJP\\b|Japan|东京|大阪"
+    empty-fallback: REJECT
+
+  - name: 🇸🇬 狮城节点
+    type: select
+    include-all-providers: true
+    filter: "(?i)新加坡|狮城|\\bSG\\b|Singapore|🇸🇬"
+    empty-fallback: REJECT
+
+  - name: 🇹🇼 台湾节点
+    type: select
+    include-all-providers: true
+    filter: "(?i)台湾|🇹🇼|\\bTW\\b|Taiwan|台北"
+    empty-fallback: REJECT
+
+  - name: 🎯 指定节点
+    type: select
+    include-all-providers: true
+    empty-fallback: REJECT
+
+  # 以下四组只收机场里的固定出口节点。机场没有这类节点时组里只有 REJECT，相关连接会被拒绝，不会换成普通节点。
+  # 需要 DIRECT 的组单独列出 DIRECT，不依赖这里的筛选结果。
+  - name: 🏪 海外平台
+    type: select
+    include-all-providers: true
+    filter: "{{RESIDENTIAL_FILTER}}"
+    empty-fallback: REJECT
+
+  - name: 🛍️ 跨境电商
+    type: select
+    proxies:
+      - DIRECT
+      - 🏪 海外平台
+
+  - name: 🛒 海淘购物
+    type: select
+    proxies:
+      - 🚀 默认代理
+      - 🏪 海外平台
+
+  - name: 💳 贝宝支付
+    type: select
+    proxies:
+      - 🏪 海外平台
+      - DIRECT
+
+  - name: 🗽 美国金融
+    type: select
+    include-all-providers: true
+    filter: "{{RESIDENTIAL_US_FILTER}}"
+    empty-fallback: REJECT
+
+  - name: 🏦 离岸金融
+    type: select
+    proxies:
+      - DIRECT
+      - 🏪 海外平台
+
+  - name: ☁️ 云控制台
+    type: select
+    proxies:
+      - 🏪 海外平台
+      - DIRECT
+      - 🚀 默认代理
+
+  - name: 🖥️ 远程控制
+    type: select
+    proxies:
+      - DIRECT
+      - 🚀 默认代理
+
+  - name: 📈 广告投放
+    type: select
+    proxies:
+      - 🏪 海外平台
+      - 🚀 默认代理
+      - DIRECT
+
+  - name: 🎵 TikTok
+    type: select
+    proxies:
+      - 🚀 默认代理
+      - 🇺🇸 美国节点
+      - 🇭🇰 香港节点
+      - 🇯🇵 日本节点
+      - 🇸🇬 狮城节点
+      - 🇹🇼 台湾节点
+
+  - name: 👥 脸书矩阵
+    type: select
+    proxies:
+      - 🏪 海外平台
+      - 🚀 默认代理
+      - DIRECT
+
+  - name: 🔍 谷歌服务
+    type: select
+    proxies:
+      - 🚀 默认代理
+      - 🇺🇸 美国节点
+      - 🇭🇰 香港节点
+      - 🇯🇵 日本节点
+      - 🇸🇬 狮城节点
+      - 🇹🇼 台湾节点
+
+  - name: 🐟 漏网之鱼
+    type: select
+    proxies:
+      - 🚀 默认代理
+      - DIRECT
+
+rule-providers:
+  ads_allow:
+    <<: *rule-provider-domain
+    url: "https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/mrs/routing/ads-allow.mrs"
+    path: ./rules/routing/ads-allow.mrs
+  ads_allow_cn:
+    <<: *rule-provider-domain
+    url: "https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/mrs/routing/ads-allow-cn.mrs"
+    path: ./rules/routing/ads-allow-cn.mrs
+  remote_control:
+    <<: *rule-provider-domain
+    url: "https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/mrs/routing/remote-control.mrs"
+    path: ./rules/routing/remote-control.mrs
+  cloud_console:
+    <<: *rule-provider-domain
+    url: "https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/mrs/routing/cloud-console.mrs"
+    path: ./rules/routing/cloud-console.mrs
+  us_finance:
+    <<: *rule-provider-domain
+    url: "https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/mrs/routing/us-finance.mrs"
+    path: ./rules/routing/us-finance.mrs
+  offshore_finance:
+    <<: *rule-provider-domain
+    url: "https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/mrs/routing/offshore-finance.mrs"
+    path: ./rules/routing/offshore-finance.mrs
+  tiktok_shop:
+    <<: *rule-provider-domain
+    url: "https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/mrs/routing/tiktok-shop.mrs"
+    path: ./rules/routing/tiktok-shop.mrs
+  ecommerce_account:
+    <<: *rule-provider-domain
+    url: "https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/mrs/routing/ecommerce-account.mrs"
+    path: ./rules/routing/ecommerce-account.mrs
+  ecommerce_seller:
+    <<: *rule-provider-domain
+    url: "https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/mrs/routing/ecommerce-seller.mrs"
+    path: ./rules/routing/ecommerce-seller.mrs
+  ecommerce_buyer:
+    <<: *rule-provider-domain
+    url: "https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/mrs/routing/ecommerce-buyer.mrs"
+    path: ./rules/routing/ecommerce-buyer.mrs
+  aliexpress:
+    <<: *rule-provider-domain
+    url: "https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/mrs/routing/aliexpress.mrs"
+    path: ./rules/routing/aliexpress.mrs
+  sniffer_force_domain:
+    <<: *rule-provider-domain
+    url: "https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/mrs/sniffer/force-domain.mrs"
+    path: ./rules/sniffer/force-domain.mrs
+  sniffer_skip_domain:
+    <<: *rule-provider-domain
+    url: "https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/mrs/sniffer/skip-domain.mrs"
+    path: ./rules/sniffer/skip-domain.mrs
+  fakeip_filter:
+    <<: *rule-provider-domain
+    url: "https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/mrs/dns/fakeip-filter.mrs"
+    path: ./rules/dns/fakeip-filter.mrs
+  private_domain:
+    <<: *rule-provider-domain
+    url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/private.mrs"
+    path: ./rules/meta/geosite/private.mrs
+  doh_domain:
+    <<: *rule-provider-domain
+    url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-doh.mrs"
+    path: ./rules/meta/geosite/category-doh.mrs
+  ads_domain:
+    <<: *rule-provider-domain
+    url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-ads-all.mrs"
+    path: ./rules/meta/geosite/category-ads-all.mrs
+  paypal_domain:
+    <<: *rule-provider-domain
+    url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/paypal.mrs"
+    path: ./rules/meta/geosite/paypal.mrs
+  tiktok_domain:
+    <<: *rule-provider-domain
+    url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/tiktok.mrs"
+    path: ./rules/meta/geosite/tiktok.mrs
+  google_domain:
+    <<: *rule-provider-domain
+    url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/google.mrs"
+    path: ./rules/meta/geosite/google.mrs
+  meta_domain:
+    <<: *rule-provider-domain
+    url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/meta.mrs"
+    path: ./rules/meta/geosite/meta.mrs
+  cn_domain:
+    <<: *rule-provider-domain
+    url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/cn.mrs"
+    path: ./rules/meta/geosite/cn.mrs
+  private_ip:
+    <<: *rule-provider-ip
+    url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/private.mrs"
+    path: ./rules/meta/geoip/private.mrs
+  cn_ip:
+    <<: *rule-provider-ip
+    url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/cn.mrs"
+    path: ./rules/meta/geoip/cn.mrs
+
+rules:
+  # 局域网和保留地址直连。
+  - RULE-SET,private_domain,DIRECT
+  - RULE-SET,private_ip,DIRECT,no-resolve
+  # 设备自己发起的 DoH 会被拒绝，DNS 查询由上面的 dns 段处理，fake-ip 才能生效。
+  - RULE-SET,doh_domain,REJECT
+  # 广告放行名单必须排在广告拦截名单之前，投放后台、像素和归因的域名才能访问。
+  - RULE-SET,ads_allow,📈 广告投放
+  - RULE-SET,ads_allow_cn,DIRECT
+  - RULE-SET,ads_domain,REJECT
+  - RULE-SET,remote_control,🖥️ 远程控制
+  - RULE-SET,cloud_console,☁️ 云控制台
+  # 账号对登录 IP 敏感的业务排在通用规则之前，整个域名交给固定出口的组。
+  - RULE-SET,us_finance,🗽 美国金融
+  - RULE-SET,offshore_finance,🏦 离岸金融
+  - RULE-SET,paypal_domain,💳 贝宝支付
+  # TikTok Shop 的卖家后台和买家端共用登录域名，先于电商名单交给 🎵 TikTok；
+  # 需要给卖家后台换出口时，把下面这一行的策略改掉。
+  - RULE-SET,tiktok_shop,🎵 TikTok
+  # 三个电商名单互不重复：有账号的电商平台、可分离的卖家后台、买家站点。
+  - RULE-SET,ecommerce_account,🏪 海外平台
+  - RULE-SET,ecommerce_seller,🛍️ 跨境电商
+  - RULE-SET,aliexpress,🛍️ 跨境电商
+  - RULE-SET,ecommerce_buyer,🛒 海淘购物
+  - RULE-SET,tiktok_domain,🎵 TikTok
+  - RULE-SET,google_domain,🔍 谷歌服务
+  - RULE-SET,meta_domain,👥 脸书矩阵
+  - RULE-SET,cn_domain,DIRECT
+  - RULE-SET,cn_ip,DIRECT,no-resolve
+  - MATCH,🐟 漏网之鱼
