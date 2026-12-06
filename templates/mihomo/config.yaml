@@ -60,12 +60,19 @@ dns:
     - +.local
     - rule-set:fakeip_filter
   # 国内域名由国内 DNS 解析。国外域名走代理，实际解析在节点上进行，所以这里不配置国外 DNS。
+  # 上游写成 IP。打开 respect-rules 以后，DNS 查询也按规则匹配：域名写法的 doh.pub 会被 doh_domain 规则拒绝，
+  # IP 写法按 cn_ip 直连。
   default-nameserver:
     - 223.5.5.5
     - 119.29.29.29
   nameserver:
     - https://223.5.5.5/dns-query
-    - https://doh.pub/dns-query
+    - https://1.12.12.12/dns-query
+  # 打开 respect-rules 时 proxy-server-nameserver 不能为空，否则 mihomo 不接受整份配置。
+  # luci-app-nikki 的设置里可以打开这个开关，所以这里必须写上。
+  proxy-server-nameserver:
+    - https://223.5.5.5/dns-query
+    - https://1.12.12.12/dns-query
 
 proxy-providers:
   airport:

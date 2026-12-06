@@ -44,6 +44,10 @@ Rules of the template:
 - No process rules. The process rules of the repository owner name personal applications.
 - The `tun` block copies the values that luci-app-nikki uses (`auto-route`, `auto-redirect`
   and `auto-detect-interface` off); the package sets up the forwarding rules.
+- The DNS block names its upstreams by IP address and sets `proxy-server-nameserver`.
+  luci-app-nikki can turn on `respect-rules`. With it on, Mihomo rejects a configuration
+  without `proxy-server-nameserver`, and a domain-form upstream such as `doh.pub` matches
+  the `doh_domain` reject rule of the configuration itself.
 
 The generator and the parameter files are not part of this repository, because a
 parameter file contains a subscription link.
@@ -67,7 +71,15 @@ parameter file contains a subscription link.
 - The two kinds of advertisement blocking differ in coverage; the allow lists are
   evaluated before the block list in both.
 - On 2026-12-06 the `desktop` variant was run once with Mihomo v1.19.34 on macOS: all 24
-  rule sets loaded and 16 test requests hit the expected rule and policy. The `gateway`
-  variant passed `mihomo -t` only; it has not been run on a router, and TUN, DNS hijacking
-  and the routing of LAN devices are unverified.
+  rule sets loaded and 16 test requests hit the expected rule and policy. The same day the
+  `gateway` variant ran under luci-app-nikki on an ImmortalWrt 25.12.2 virtual machine
+  (Mihomo `alpha-ac017cd`, `respect-rules` on, the package's mixin file switched off): all
+  24 rule sets loaded, and 16 requests from the router itself and 16 requests from another
+  device through the mixed port hit the expected rule and policy. The first start failed
+  because `proxy-server-nameserver` was missing, which led to the DNS rule above. Not
+  verified: a LAN device that uses the router as its gateway, and the package's mixin file
+  together with the template.
+- PayPal refused the connection through the four residential nodes of the airport used in
+  the test and answered through DIRECT. `💳 贝宝支付` therefore needs an exit that is known
+  to reach PayPal.
 - `landing-override` and `direct-override` are empty lists and are not referenced.
