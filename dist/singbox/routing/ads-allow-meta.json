@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "rules": [
+    {
+      "domain": [
+        "adsmanager.facebook.com",
+        "an.facebook.com",
+        "business.facebook.com",
+        "connect.facebook.net",
+        "graph.facebook.com",
+        "pixel.facebook.com"
+      ]
+    }
+  ]
+}

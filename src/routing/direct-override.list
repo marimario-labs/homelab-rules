@@ -1,2 +1,45 @@
-# Direct Override (Forced direct outbound list)
-# Add domains or IP-CIDRs requiring strict direct connection
+# Direct Override (Forced direct outbound domain list)
+# Keep pure domains (no wildcards or IP-CIDRs) so Surge DOMAIN-SET can be generated.
+
+# Oracle & personal direct sites
+oracle.com
+oraclecloud.com
+jw1104.com
+sportsteam368.com
+sportsteam7777.com
+starryblu.com
+onetechcloud.com
+linuxdo.org
+
+# Mainland / overlapping domains requiring direct access
+paypal.com.cn
+paypal.net.cn
+paypal.org.cn
+beibao.cn
+beibao.com.cn
+anfutong.cn
+anfutong.com.cn
+bilibili.tv
+shanghaidisneyresort.com
+cache.video.iqiyi.com
+
+# Domestic AI model & API domains
+bigmodel.cn
+zhipuai.cn
+chatglm.cn
+z.ai
+deepseek.com
+deepseeksvc.com
+moonshot.cn
+kimi.com
++.dashscope.aliyuncs.com
+qianwen.com
+tongyi.com
++.volces.com
+doubao.com
+minimaxi.com
+hailuoai.com
+siliconflow.cn
+stepfun.com
+baichuan-ai.com
+lingyiwanwu.com

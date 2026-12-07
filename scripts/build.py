@@ -48,6 +48,26 @@ ECOMMERCE_AGGREGATES = {
 AGGREGATES = dict(ECOMMERCE_AGGREGATES)
 AGGREGATES["ecommerce"] = sum(ECOMMERCE_AGGREGATES.values(), []) + ["tiktok-shop", "aliexpress"]
 
+ADS_ALLOW_PARTS = [
+    "ads-allow-meta",
+    "ads-allow-tiktok",
+    "ads-allow-google",
+    "ads-allow-attribution",
+]
+
+FORBIDDEN_PROCESS_NAMES = {
+    "node",
+    "node.exe",
+    "python",
+    "python3",
+    "python.exe",
+    "bash",
+    "sh",
+    "Electron",
+    "Updater",
+    "parsecd",
+}
+
 # Surge modules cannot define policies, so module rules use the built-in policy DIRECT.
 MODULES = {
     "ecommerce-seller-direct": {
@@ -169,6 +189,156 @@ def validate_aggregates(routing_names):
         missing = [member for member in members if member not in routing_names]
         if missing:
             sys.exit(f"{name} refers to missing lists: {', '.join(missing)}")
+
+
+def validate_ads_allow(routing_names, parsed_by_name):
+    """Ensure the 4 platform ads-allow lists exist, are disjoint, and match legacy ads-allow if present."""
+    missing = [name for name in ADS_ALLOW_PARTS if name not in routing_names]
+    if missing:
+        sys.exit(f"missing ads-allow platform lists: {', '.join(missing)}")
+
+    for index, name in enumerate(ADS_ALLOW_PARTS):
+        for other in ADS_ALLOW_PARTS[index + 1:]:
+            for key in ("cidr", "suffix", "full", "wildcard"):
+                common = set(parsed_by_name[name][key]) & set(parsed_by_name[other][key])
+                if common:
+                    sys.exit(f"{name} and {other} both contain: {', '.join(sorted(common))}")
+
+    merged = merge_parsed(parsed_by_name[name] for name in ADS_ALLOW_PARTS)
+    if "ads-allow" in parsed_by_name and parsed_by_name["ads-allow"] != merged:
+        sys.exit("src/routing/ads-allow.list differs from the union of ads-allow-* lists")
+    return merged
+
+
+def _mihomo_domain_valid(pattern: str):
+    if not pattern or pattern.endswith("."):
+        return "empty or trailing dot"
+    if any(ch.isspace() for ch in pattern):
+        return "whitespace is not allowed"
+    parts = pattern.lower().split(".")
+    if len(parts) == 1 and parts[0] == "":
+        return "empty domain"
+    for i, part in enumerate(parts[1:], 2):
+        if part == "":
+            return f"empty label {i}"
+    for i, part in enumerate(parts):
+        if "+" in part:
+            if part != "+" or i != 0 or len(parts) == 1:
+                return f"invalid '+' placement in {pattern}"
+        if "*" in part and part != "*":
+            return f"partial wildcard in label {i + 1}: {pattern}"
+    return None
+
+
+def validate_fakeip_filter(parsed):
+    """Ensure dns/fakeip-filter entries satisfy Mihomo DomainTrie wildcard rules."""
+    if parsed["cidr"]:
+        sys.exit(f"dns/fakeip-filter must not contain CIDR entries: {', '.join(parsed['cidr'])}")
+    for item in parsed["suffix"]:
+        err = _mihomo_domain_valid(f"+.{item}")
+        if err:
+            sys.exit(f"invalid fakeip-filter suffix '+.{item}': {err}")
+    for item in parsed["full"]:
+        err = _mihomo_domain_valid(item)
+        if err:
+            sys.exit(f"invalid fakeip-filter domain '{item}': {err}")
+    for item in parsed["wildcard"]:
+        err = _mihomo_domain_valid(item)
+        if err:
+            sys.exit(f"invalid fakeip-filter wildcard '{item}': {err}")
+
+
+def generate_surge_always_real_ip(parsed, out_path: Path):
+    """Generate flat Surge Host List entries for [General] always-real-ip."""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    entries = set()
+    for item in parsed["suffix"]:
+        entries.add(item)
+        entries.add(f"*.{item}")
+    entries.update(parsed["full"])
+    entries.update(parsed["wildcard"])
+
+    ordered = sorted(entries)
+    lines = [
+        "# Profile: always-real-ip (Surge Host List)",
+        "# Source: https://github.com/marimario-labs/homelab-rules",
+        f"# Total: {len(ordered)}",
+        "",
+        *ordered,
+    ]
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+def generate_surge_domainset(parsed, out_path: Path, category: str, name: str):
+    """Generate Surge DOMAIN-SET format (.domain for suffixes, domain for exact hosts)."""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    count = len(parsed["suffix"]) + len(parsed["full"])
+    lines = [
+        f"# Profile: {name} ({category})",
+        "# Source: https://github.com/marimario-labs/homelab-rules",
+        f"# Total: {count}",
+        "",
+    ]
+    for item in parsed["suffix"]:
+        lines.append(f".{item}")
+    for item in parsed["full"]:
+        lines.append(item)
+
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+def validate_and_copy_apps_yaml(src_dir: Path, dist_dir: Path):
+    """Validate src/processes/apps.yaml against forbidden interpreter names and copy to dist/."""
+    apps_src = src_dir / "processes" / "apps.yaml"
+    if not apps_src.is_file():
+        sys.exit(f"missing process inventory: {apps_src}")
+
+    text = apps_src.read_text(encoding="utf-8")
+    try:
+        import yaml  # type: ignore
+
+        data = yaml.safe_load(text)
+        categories = (data or {}).get("categories") or {}
+        if not categories:
+            sys.exit("src/processes/apps.yaml must define categories")
+        in_apps = True
+        def walk_rules(obj, key_ctx=""):
+            if isinstance(obj, dict):
+                for k, v in obj.items():
+                    walk_rules(v, k)
+            elif isinstance(obj, list):
+                for item in obj:
+                    walk_rules(item, key_ctx)
+            elif isinstance(obj, str) and key_ctx not in ("path_regex", "process_path_regex"):
+                if obj in FORBIDDEN_PROCESS_NAMES:
+                    sys.exit(f"forbidden shared/ambiguous process name in apps.yaml: {obj}")
+        walk_rules(categories)
+    except ModuleNotFoundError:
+        in_categories = False
+        for raw in text.splitlines():
+            stripped = raw.strip()
+            if not stripped or stripped.startswith("#"):
+                continue
+            if stripped == "categories:":
+                in_categories = True
+                continue
+            if not in_categories or "path_regex" in stripped:
+                continue
+            if stripped.startswith("- "):
+                val = stripped[2:].strip().strip("'\"")
+                if val in FORBIDDEN_PROCESS_NAMES:
+                    sys.exit(f"forbidden shared/ambiguous process name in apps.yaml: {val}")
+            elif ":" in stripped:
+                val = stripped.split(":", 1)[1].strip().strip("'\"")
+                if val in FORBIDDEN_PROCESS_NAMES:
+                    sys.exit(f"forbidden shared/ambiguous process name in apps.yaml: {val}")
+
+    out_path = dist_dir / "processes" / "apps.yaml"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(apps_src, out_path)
+    print("Built processes/apps.yaml")
 
 
 def check_disjoint(aggregates):
@@ -344,6 +514,15 @@ def build_list(parsed, category: str, name: str, dist_dir: Path, has_mihomo: boo
     has_domain = bool(parsed["suffix"] or parsed["full"] or parsed["wildcard"])
     has_cidr = bool(parsed["cidr"])
 
+    if rule_count > 0 and not has_cidr and not parsed["wildcard"]:
+        generate_surge_domainset(
+            parsed,
+            dist_dir / "surge-domainset" / category / f"{name}.list",
+            category,
+            name,
+        )
+        written.append("surge-domainset")
+
     if has_mihomo and rule_count > 0:
         mrs_path = dist_dir / "mrs" / category / f"{name}.mrs"
         if compile_mrs(text_path, mrs_path, has_cidr=has_cidr, has_domain=has_domain):
@@ -374,9 +553,10 @@ def main():
         print("No .list files found in src/", file=sys.stderr)
         sys.exit(1)
 
-    validate_aggregates({f.stem for f in list_files if f.parent.name == "routing"})
+    routing_names = {f.stem for f in list_files if f.parent.name == "routing"}
+    validate_aggregates(routing_names)
 
-    built_counts = {"surge": 0, "text": 0, "singbox": 0, "mrs": 0, "srs": 0}
+    built_counts = {"surge": 0, "surge-domainset": 0, "text": 0, "singbox": 0, "mrs": 0, "srs": 0}
     parsed_by_name = {}
     built_names = set()
 
@@ -384,6 +564,9 @@ def main():
         category = src_file.parent.name
         name = src_file.stem
         parsed = parse_source_file(src_file)
+        if category == "dns" and name == "fakeip-filter":
+            validate_fakeip_filter(parsed)
+            generate_surge_always_real_ip(parsed, dist_dir / "surge" / "dns" / "always-real-ip.txt")
         if any(parsed.values()):
             built_names.add((category, name))
         if category == "routing":
@@ -391,15 +574,21 @@ def main():
         for fmt in build_list(parsed, category, name, dist_dir, has_mihomo, has_singbox):
             built_counts[fmt] += 1
 
+    ads_allow_merged = validate_ads_allow(routing_names, parsed_by_name)
+
     aggregates = {name: merge_parsed(parsed_by_name[member] for member in members)
                   for name, members in AGGREGATES.items()}
     check_disjoint(aggregates)
+    if "ads-allow" not in parsed_by_name:
+        aggregates["ads-allow"] = ads_allow_merged
+
     for name, parsed in aggregates.items():
         built_names.add(("routing", name))
         for fmt in build_list(parsed, "routing", name, dist_dir, has_mihomo, has_singbox):
             built_counts[fmt] += 1
 
     validate_templates(root_dir / "templates" / "mihomo", built_names)
+    validate_and_copy_apps_yaml(src_dir, dist_dir)
 
     for module_name, spec in MODULES.items():
         parsed = merge_parsed(parsed_by_name[member] for member in spec["lists"])

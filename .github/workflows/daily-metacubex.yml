@@ -1,0 +1,100 @@
+name: Daily MetaCubeX Surge Rules Sync
+
+on:
+  schedule:
+    - cron: '17 20 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: release-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    name: Sync MetaCubeX and Publish Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch release baseline if present
+        run: |
+          git fetch --depth=1 origin release || true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install mihomo and sing-box
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          ARCH="${{ runner.arch }}"
+          if [ "$ARCH" = "ARM64" ]; then
+            MIHOMO_SUB="linux-arm64"
+            SINGBOX_SUB="linux-arm64"
+          else
+            MIHOMO_SUB="linux-amd64-compatible"
+            SINGBOX_SUB="linux-amd64"
+          fi
+
+          MIHOMO_URL=$(gh api repos/MetaCubeX/mihomo/releases/latest --jq ".assets[] | select(.name | contains(\"${MIHOMO_SUB}\") and endswith(\".gz\")) | .browser_download_url" | head -n 1)
+          curl -sSL "$MIHOMO_URL" | gzip -d > "$HOME/.local/bin/mihomo"
+          chmod +x "$HOME/.local/bin/mihomo"
+
+          SINGBOX_URL=$(gh api repos/SagerNet/sing-box/releases/latest --jq ".assets[] | select(.name | contains(\"${SINGBOX_SUB}.tar.gz\")) | .browser_download_url" | head -n 1)
+          TMP_SINGBOX=$(mktemp -d)
+          curl -sSL "$SINGBOX_URL" | tar -xz -C "$TMP_SINGBOX" --strip-components=1
+          cp "$TMP_SINGBOX/sing-box" "$HOME/.local/bin/sing-box"
+          rm -rf "$TMP_SINGBOX"
+          chmod +x "$HOME/.local/bin/sing-box"
+
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Build homelab rule sets
+        run: |
+          python3 scripts/build.py
+
+      - name: Fetch and convert MetaCubeX rules for Surge
+        run: |
+          python3 scripts/fetch_metacubex.py --baseline-ref origin/release
+
+      - name: Deploy to release branch
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+          publish_branch: release
+          force_orphan: true
+          commit_message: "chore(release): daily MetaCubeX and rule-sets sync [skip ci]"
+
+      - name: Purge jsDelivr CDN cache
+        run: |
+          python3 - <<'PY'
+          import concurrent.futures
+          import glob
+          import os
+          import urllib.request
+
+          paths = glob.glob("dist/**/*", recursive=True)
+          files = [p[5:] for p in paths if os.path.isfile(p)]
+
+          def purge(rel_path):
+              url = f"https://purge.jsdelivr.net/gh/marimario-labs/homelab-rules@release/{rel_path}"
+              try:
+                  with urllib.request.urlopen(url, timeout=10) as resp:
+                      return resp.status == 200
+              except Exception:
+                  return False
+
+          with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+              results = list(ex.map(purge, files))
+
+          print(f"Purged {sum(results)}/{len(files)} files from jsDelivr CDN")
+          PY

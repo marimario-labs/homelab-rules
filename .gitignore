@@ -4,3 +4,10 @@ __pycache__/
 
 # Agent local settings
 .claude/settings.local.json
+
+# CI-generated binaries, process manifest copy, and upstream MetaCubeX conversions
+dist/mrs/
+dist/srs/
+dist/processes/
+dist/surge-domainset/meta/
+dist/surge/meta-ip/

@@ -1,0 +1,24 @@
+# Attribution, measurement, and remaining overseas ad platforms allowlist
+# Attribution & Measurement (Adjust, AppsFlyer)
+adjust.com
++.adjust.net.in
+adjust.world
+appsflyer.com
+appsflyersdk.com
+onelink.me
+
+# Microsoft Advertising & UET Tag
+ads.microsoft.com
+bingads.microsoft.com
+bat.bing.com
+
+# Twitter / X Ads
+ads.twitter.com
+ads.x.com
+analytics.twitter.com
+
+# Pinterest & LinkedIn Ads
+ads.pinterest.com
+ct.pinterest.com
+ads.linkedin.com
+snap.licdn.com

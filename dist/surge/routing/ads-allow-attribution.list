@@ -1,0 +1,20 @@
+# Profile: ads-allow-attribution (routing)
+# Source: https://github.com/marimario-labs/homelab-rules
+# Total: 16
+
+DOMAIN-SUFFIX,adjust.com
+DOMAIN-SUFFIX,adjust.net.in
+DOMAIN-SUFFIX,adjust.world
+DOMAIN-SUFFIX,appsflyer.com
+DOMAIN-SUFFIX,appsflyersdk.com
+DOMAIN-SUFFIX,onelink.me
+DOMAIN,ads.linkedin.com
+DOMAIN,ads.microsoft.com
+DOMAIN,ads.pinterest.com
+DOMAIN,ads.twitter.com
+DOMAIN,ads.x.com
+DOMAIN,analytics.twitter.com
+DOMAIN,bat.bing.com
+DOMAIN,bingads.microsoft.com
+DOMAIN,ct.pinterest.com
+DOMAIN,snap.licdn.com

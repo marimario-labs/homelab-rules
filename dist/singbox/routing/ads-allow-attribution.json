@@ -1,0 +1,27 @@
+{
+  "version": 2,
+  "rules": [
+    {
+      "domain": [
+        "ads.linkedin.com",
+        "ads.microsoft.com",
+        "ads.pinterest.com",
+        "ads.twitter.com",
+        "ads.x.com",
+        "analytics.twitter.com",
+        "bat.bing.com",
+        "bingads.microsoft.com",
+        "ct.pinterest.com",
+        "snap.licdn.com"
+      ],
+      "domain_suffix": [
+        "adjust.com",
+        "adjust.net.in",
+        "adjust.world",
+        "appsflyer.com",
+        "appsflyersdk.com",
+        "onelink.me"
+      ]
+    }
+  ]
+}

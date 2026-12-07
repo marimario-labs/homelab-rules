@@ -16,6 +16,8 @@
 │   │   └── skip-domain.list      # 嗅探绕过名单（米家 IoT、厂商推送、远程控制、国内媒体 CDN）
 │   ├── dns/                      # DNS 解析规则
 │   │   └── fakeip-filter.list    # Fake-IP 过滤名单（NTP、内网、穿透控制等排除域名）
+│   ├── processes/                # 跨平台桌面进程规则清单
+│   │   └── apps.yaml             # macOS、Windows、Linux 远程控制、指纹浏览器与 AI 进程清单
 │   └── routing/                  # 路由分流规则
 │       ├── cloud-console.list    # 云厂商控制台（AWS / Cloudflare 控制台与 API）
 │       ├── remote-control.list   # 远程桌面与控制服务（Tailscale, ToDesk, 向日葵, GameViewer 等）
@@ -28,34 +30,39 @@
 │       ├── temu-buyer.list, lazada-buyer.list, marketplaces.list
 │       │                         # 买家站点
 │       ├── tiktok-shop.list      # TikTok Shop 与跨境卖家后台
-│       ├── ads-allow.list        # 海外广告投放放行名单（Google Ads, Meta Business/Pixel, TikTok Ads 投放与转化追踪）
+│       ├── ads-allow-meta.list, ads-allow-tiktok.list, ads-allow-google.list, ads-allow-attribution.list
+│       │                         # 按平台拆分的海外广告投放与归因放行名单（保留 ads-allow 聚合兼容）
 │       ├── ads-allow-cn.list     # 国内广告投放后台（腾讯广告、巨量引擎）
 │       ├── landing-override.list # 强制住宅/落地出站名单
-│       └── direct-override.list  # 强制直连出站名单
+│       └── direct-override.list  # 强制直连出站名单（含国内 AI API 与需直连的重叠域名）
 ├── scripts/
-│   └── build.py                  # 多格式转换与编译脚本
+│   ├── build.py                  # 多格式转换与编译脚本
+│   └── fetch_metacubex.py        # 拉取并转换 MetaCubeX 上游名单为 Surge DOMAIN-SET / IP RULE-SET
 ├── dist/                         # 导出产物（发布至 release 分支）
-│   ├── surge/                    # Surge 格式 (.list) 与 module (.sgmodule)
+│   ├── surge/                    # Surge 格式 (.list)、always-real-ip.txt、module (.sgmodule) 与 meta-ip/
+│   ├── surge-domainset/          # Surge DOMAIN-SET 格式（自有名单与 CI 转换的 meta/ 上游名单）
 │   ├── text/                     # Mihomo 纯文本格式 (.list)
 │   ├── singbox/                  # sing-box 源码格式 (.json)
 │   ├── mrs/                      # Mihomo 规则集二进制 (.mrs)
-│   └── srs/                      # sing-box 规则集二进制 (.srs)
+│   ├── srs/                      # sing-box 规则集二进制 (.srs)
+│   └── processes/                # 经校验的 apps.yaml 清单副本
 ├── templates/
 │   └── mihomo/                   # Mihomo 配置模板（gateway.yaml、desktop.yaml、config.yaml）
 └── .github/workflows/
-    └── build.yml                 # GitHub Actions 自动构建与发布流水线
+    ├── build.yml                 # GitHub Actions 自动构建与发布流水线
+    └── daily-metacubex.yml       # 每日定时同步 MetaCubeX 上游名单至 release 分支
 ```
 
 ---
 
-## 客户端配置示例 (jsDelivr CDN)
+## 客户端配置示例（jsDelivr CDN）
 
 发布产物镜像基准路径为：
 `https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/<format>/<category>/<name>.<ext>`
 
 ### 1. Mihomo (Clash.Meta)
 
-#### 推荐方式：MRS 二进制规则集 (`format: mrs`)
+#### 推荐方式：MRS 二进制规则集（`format: mrs`）
 ```yaml
 rule-providers:
   fakeip-filter:
@@ -78,7 +85,7 @@ rules:
   - RULE-SET,remote-control,DIRECT
 ```
 
-#### 纯文本规则集 (`format: text`)
+#### 纯文本规则集（`format: text`）
 ```yaml
 rule-providers:
   force-domain:
@@ -94,7 +101,7 @@ rule-providers:
 
 ### 2. sing-box
 
-#### 推荐方式：SRS 二进制规则集 (`format: binary`)
+#### 推荐方式：SRS 二进制规则集（`format: binary`）
 ```json
 {
   "route": {
@@ -124,7 +131,7 @@ rule-providers:
 }
 ```
 
-#### JSON 源码规则集 (`format: source`)
+#### JSON 源码规则集（`format: source`）
 ```json
 {
   "route": {
@@ -149,10 +156,14 @@ rule-providers:
 
 ```ini
 [Rule]
-# 远程运维直连
+# 纯域名规则优先使用前缀树索引的 DOMAIN-SET
+DOMAIN-SET,https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/surge-domainset/routing/direct-override.list,DIRECT
+DOMAIN-SET,https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/surge-domainset/routing/ads-allow-google.list,PROXY
+# 兼容 RULE-SET 格式（含 CIDR 或通配符的规则需使用 RULE-SET）
 RULE-SET,https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/surge/routing/remote-control.list,DIRECT
-# 云厂商控制台节点
-RULE-SET,https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/surge/routing/cloud-console.list,PROXY
+# MetaCubeX 上游转换名单
+DOMAIN-SET,https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/surge-domainset/meta/cn.list,DIRECT
+RULE-SET,https://fastly.jsdelivr.net/gh/marimario-labs/homelab-rules@release/surge/meta-ip/google.list,PROXY,no-resolve
 ```
 
 #### 卖家后台直连 module
@@ -239,9 +250,9 @@ mihomo -t -f mihomo.yaml
 
 ---
 
-## 规则链推荐优先级顺序 (Rule Precedence)
+## 规则链推荐优先级顺序（Rule Precedence）
 
-在各客户端（Mihomo, sing-box, Surge）配置完整分流规则时，各规则集推荐按以下顺序前置生效：
+在各客户端（Mihomo、sing-box、Surge）配置完整分流规则时，各规则集推荐按以下顺序前置生效：
 
 ```text
 1. direct-override       -> DIRECT                # 强制直连例外
@@ -264,7 +275,7 @@ mihomo -t -f mihomo.yaml
 
 ---
 
-## 规则编写规范 (Rule Syntax)
+## 规则编写规范（Rule Syntax）
 
 源文件集中在 `src/` 目录下，每行一条规则，语法规则由 `scripts/build.py` 自动化处理：
 
@@ -293,9 +304,10 @@ python3 scripts/build.py
 
 ## CI / CD 流程
 
-每次向 `main` 分支提交或 PR 合并时，GitHub Actions 工作流将执行：
+每次向 `main` 分支提交、`PR` 合并或由每日定时任务（`daily-metacubex.yml`）触发时，GitHub Actions 工作流将执行：
 1. 自动拉取最新 `mihomo` 与 `sing-box` Linux 二进制。
-2. 运行 `scripts/build.py` 完整编译所有规则。
-3. 将编译好的 `dist/` 产物推送至 `release` 分支，实时刷新 jsDelivr 缓存。
+2. 运行 `scripts/build.py` 完整编译自有名单（含 `dist/surge-domainset/`、`always-real-ip.txt` 与 `apps.yaml` 校验）。
+3. 运行 `scripts/fetch_metacubex.py` 拉取 MetaCubeX `meta-rules-dat` 所需名单，转换为 Surge `DOMAIN-SET` 与 IP `RULE-SET`（不包含任何 AGPL-3.0 外部衍生文件）。
+4. 将编译好的 `dist/` 产物推送至 `release` 分支，并刷新 jsDelivr 缓存。
 
 每次 push 到 `main` 都会完整构建并发布。这个工作流不接入 `marimario-labs/ci-shared` 的 tree-reuse 门禁：构建产物就是 `release` 分支的内容，合并 PR 时如果跳过构建，`release` 分支就不会更新。

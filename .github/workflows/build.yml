@@ -13,8 +13,13 @@ on:
       - '**.md'
   workflow_dispatch:
 
+concurrency:
+  group: release-publish
+  cancel-in-progress: false
+
 permissions:
   contents: write
+
 jobs:
   build:
     name: Build Rule Sets
@@ -23,6 +28,10 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Fetch release baseline if present
+        run: |
+          git fetch --depth=1 origin release || true
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -56,14 +65,18 @@ jobs:
           rm -rf "$TMP_SINGBOX"
           chmod +x "$HOME/.local/bin/sing-box"
 
-          echo "$HOME/.local/bin" >> $GITHUB_PATH
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Build rule sets
         run: |
           python3 scripts/build.py
 
+      - name: Fetch and convert MetaCubeX rules for Surge
+        run: |
+          python3 scripts/fetch_metacubex.py --baseline-ref origin/release
+
       - name: Deploy to release branch
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
         uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -73,10 +86,13 @@ jobs:
           commit_message: "chore(release): update compiled rule-sets [skip ci]"
 
       - name: Purge jsDelivr CDN cache
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
         run: |
-          python3 -c '
-          import urllib.request, glob, os, concurrent.futures
+          python3 - <<'PY'
+          import concurrent.futures
+          import glob
+          import os
+          import urllib.request
 
           paths = glob.glob("dist/**/*", recursive=True)
           files = [p[5:] for p in paths if os.path.isfile(p)]
@@ -93,4 +109,4 @@ jobs:
               results = list(ex.map(purge, files))
 
           print(f"Purged {sum(results)}/{len(files)} files from jsDelivr CDN")
-          '
+          PY
