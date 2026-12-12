@@ -1,0 +1,307 @@
+# Cross-platform process matching rules for desktop proxy clients (Surge Mac, Mihomo desktop, sing-box desktop).
+# Reference: Obsidian note "2026-12-05-远程控制与-AI-软件的进程名-macOS-Windows-Linux"
+# Rules:
+#   - Never match shared interpreter names (node, node.exe, python, python3, python.exe, bash, sh).
+#   - Never match ambiguous names (Electron, Updater, parsecd).
+#   - Gateway / mobile variants must skip process rules entirely.
+
+version: 1
+
+forbidden_process_names:
+  - node
+  - node.exe
+  - python
+  - python3
+  - python.exe
+  - bash
+  - sh
+  - Electron
+  - Updater
+  - parsecd
+
+categories:
+  remote_control:
+    policy_key: remote_control
+    enabled_by_default: true
+    apps:
+      rustdesk:
+        macos:
+          surge:
+            - /Applications/RustDesk.app/
+          mihomo:
+            - path_regex: '^/Applications/RustDesk\.app/'
+          singbox:
+            - process_path_regex:
+                - '^/Applications/RustDesk\.app/'
+        windows:
+          names:
+            - RustDesk.exe
+        linux:
+          names:
+            - rustdesk
+
+      todesk:
+        macos:
+          surge:
+            - /Applications/ToDesk.app/
+            - ToDesk
+            - ToDesk_Service
+          mihomo:
+            - path_regex: '^/Applications/ToDesk\.app/'
+            - name: ToDesk
+            - name: ToDesk_Service
+          singbox:
+            - process_path_regex:
+                - '^/Applications/ToDesk\.app/'
+            - process_name:
+                - ToDesk
+                - ToDesk_Service
+        windows:
+          names:
+            - ToDesk.exe
+            - ToDesk_Service.exe
+            - ToDesk_Session.exe
+        linux:
+          names:
+            - ToDesk
+            - ToDesk_Service
+
+      awesun:
+        macos:
+          surge:
+            - /Applications/AweSun.app/
+          mihomo:
+            - path_regex: '^/Applications/AweSun\.app/'
+          singbox:
+            - process_path_regex:
+                - '^/Applications/AweSun\.app/'
+        windows:
+          names:
+            - AweSun.exe
+            - AweSunHost.exe
+            - AweSunRemote.exe
+            - awesun_guard.exe
+            - SunloginClient.exe
+        linux:
+          names:
+            - awesunhost
+            - awesunhost_desktop
+            - awesunhost_daemon
+            - awesuncli
+            - awesuncli_desktop
+            - awesuncli_daemon
+            - sunloginremote
+
+      anydesk:
+        macos:
+          surge:
+            - /Applications/AnyDesk.app/
+            - /Library/PrivilegedHelperTools/com.philandro.anydesk.Helper
+          mihomo:
+            - path_regex: '^/Applications/AnyDesk\.app/'
+            - path: /Library/PrivilegedHelperTools/com.philandro.anydesk.Helper
+          singbox:
+            - process_path_regex:
+                - '^/Applications/AnyDesk\.app/'
+            - process_path:
+                - /Library/PrivilegedHelperTools/com.philandro.anydesk.Helper
+        windows:
+          names:
+            - AnyDesk.exe
+        linux:
+          names:
+            - anydesk
+
+      teamviewer:
+        macos:
+          surge:
+            - /Applications/TeamViewer.app/
+            - /Library/PrivilegedHelperTools/com.teamviewer.Helper
+          mihomo:
+            - path_regex: '^/Applications/TeamViewer\.app/'
+            - path: /Library/PrivilegedHelperTools/com.teamviewer.Helper
+          singbox:
+            - process_path_regex:
+                - '^/Applications/TeamViewer\.app/'
+            - process_path:
+                - /Library/PrivilegedHelperTools/com.teamviewer.Helper
+        windows:
+          names:
+            - TeamViewer.exe
+            - TeamViewer_Service.exe
+            - TeamViewer_Desktop.exe
+        linux:
+          names:
+            - _teamviewerd
+            - _TeamViewer
+            - _TeamViewer_Desktop
+
+      uuremote:
+        macos:
+          surge:
+            - /Applications/UURemote.app/
+          mihomo:
+            - path_regex: '^/Applications/UURemote\.app/'
+          singbox:
+            - process_path_regex:
+                - '^/Applications/UURemote\.app/'
+
+  fingerprint_browser:
+    policy_key: transit
+    enabled_by_default: true
+    apps:
+      adspower:
+        macos:
+          surge:
+            - 'SunBrowser*'
+            - 'FlowerBrowser*'
+          mihomo:
+            - name_wildcard: 'SunBrowser*'
+            - name_wildcard: 'FlowerBrowser*'
+          singbox:
+            - process_path_regex:
+                - '/SunBrowser\.app/'
+                - '/FlowerBrowser\.app/'
+        windows:
+          names:
+            - SunBrowser.exe
+            - FlowerBrowser.exe
+
+  ai_desktop:
+    policy_key: ai
+    enabled_by_default: true
+    apps:
+      claude-desktop:
+        macos:
+          surge:
+            - /Applications/Claude.app/
+          mihomo:
+            - path_regex: '^/Applications/Claude\.app/'
+          singbox:
+            - process_path_regex:
+                - '^/Applications/Claude\.app/'
+        windows:
+          path_regex: '(?i)\\WindowsApps\\Claude_.*\\app\\|\\AnthropicClaude\\'
+
+      chatgpt-desktop:
+        macos:
+          surge:
+            - /Applications/ChatGPT.app/
+          mihomo:
+            - path_regex: '^/Applications/ChatGPT\.app/'
+          singbox:
+            - process_path_regex:
+                - '^/Applications/ChatGPT\.app/'
+        windows:
+          path_regex: '(?i)\\WindowsApps\\OpenAI\.Codex_.*\\app\\'
+
+      codex-desktop:
+        macos:
+          surge:
+            - /Applications/Codex.app/
+          mihomo:
+            - path_regex: '^/Applications/Codex\.app/'
+          singbox:
+            - process_path_regex:
+                - '^/Applications/Codex\.app/'
+
+      antigravity-desktop:
+        macos:
+          surge:
+            - /Applications/Antigravity.app/
+          mihomo:
+            - path_regex: '^/Applications/Antigravity\.app/'
+          singbox:
+            - process_path_regex:
+                - '^/Applications/Antigravity\.app/'
+        windows:
+          names:
+            - Antigravity.exe
+        linux:
+          names:
+            - antigravity-ide
+
+      cursor-desktop:
+        macos:
+          surge:
+            - /Applications/Cursor.app/
+            - /Applications/Grok Build.app/
+          mihomo:
+            - path_regex: '^/Applications/(?:Cursor|Grok Build)\.app/'
+          singbox:
+            - process_path_regex:
+                - '^/Applications/(?:Cursor|Grok Build)\.app/'
+        windows:
+          names:
+            - Cursor.exe
+        linux:
+          names:
+            - grokbuild
+
+  ai_cli:
+    policy_key: ai
+    enabled_by_default: false
+    apps:
+      codex-cli:
+        macos:
+          surge:
+            - codex
+          mihomo:
+            - name: codex
+          singbox:
+            - process_name:
+                - codex
+        windows:
+          names:
+            - codex.exe
+        linux:
+          names:
+            - codex
+
+      antigravity-cli:
+        macos:
+          surge:
+            - ~/.local/bin/agy
+          mihomo:
+            - path_regex: '^/Users/[^/]+/\.local/bin/agy$'
+          singbox:
+            - process_path_regex:
+                - '^/Users/[^/]+/\.local/bin/agy$'
+        windows:
+          names:
+            - agy.exe
+            - cli_windows_x64.exe
+        linux:
+          names:
+            - agy
+
+      opencode-cli:
+        macos:
+          surge:
+            - ~/.opencode/bin/opencode
+          mihomo:
+            - path_regex: '^/Users/[^/]+/\.opencode/bin/opencode$'
+          singbox:
+            - process_path_regex:
+                - '^/Users/[^/]+/\.opencode/bin/opencode$'
+        windows:
+          names:
+            - opencode.exe
+        linux:
+          names:
+            - opencode
+
+      claude-code-cli:
+        macos:
+          surge:
+            - ~/.local/share/claude/versions/*
+          mihomo:
+            - path_regex: '^/Users/[^/]+/\.local/share/claude/versions/[^/]+$'
+          singbox:
+            - process_path_regex:
+                - '^/Users/[^/]+/\.local/share/claude/versions/[^/]+$'
+        windows:
+          names:
+            - claude.exe
+        linux:
+          path_regex: '^/home/[^/]+/\.local/share/claude/versions/[^/]+$'

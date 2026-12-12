@@ -1,0 +1,6 @@
+# Profile: etsy (routing)
+# Source: https://github.com/marimario-labs/homelab-rules
+# Total: 2
+
+DOMAIN-SUFFIX,etsy.com
+DOMAIN-SUFFIX,etsystatic.com

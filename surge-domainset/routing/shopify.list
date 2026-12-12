@@ -1,0 +1,8 @@
+# Profile: shopify (routing)
+# Source: https://github.com/marimario-labs/homelab-rules
+# Total: 4
+
+.myshopify.com
+.shopify.com
+.shopifycdn.com
+.shopifysvc.com

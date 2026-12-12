@@ -1,0 +1,41 @@
+# Profile: direct-override (routing)
+# Source: https://github.com/marimario-labs/homelab-rules
+# Total: 37
+
+DOMAIN-SUFFIX,anfutong.cn
+DOMAIN-SUFFIX,anfutong.com.cn
+DOMAIN-SUFFIX,baichuan-ai.com
+DOMAIN-SUFFIX,beibao.cn
+DOMAIN-SUFFIX,beibao.com.cn
+DOMAIN-SUFFIX,bigmodel.cn
+DOMAIN-SUFFIX,bilibili.tv
+DOMAIN-SUFFIX,chatglm.cn
+DOMAIN-SUFFIX,dashscope.aliyuncs.com
+DOMAIN-SUFFIX,deepseek.com
+DOMAIN-SUFFIX,deepseeksvc.com
+DOMAIN-SUFFIX,doubao.com
+DOMAIN-SUFFIX,hailuoai.com
+DOMAIN-SUFFIX,jw1104.com
+DOMAIN-SUFFIX,kimi.com
+DOMAIN-SUFFIX,lingyiwanwu.com
+DOMAIN-SUFFIX,linuxdo.org
+DOMAIN-SUFFIX,minimaxi.com
+DOMAIN-SUFFIX,moonshot.cn
+DOMAIN-SUFFIX,onetechcloud.com
+DOMAIN-SUFFIX,oracle.com
+DOMAIN-SUFFIX,oraclecloud.com
+DOMAIN-SUFFIX,paypal.com.cn
+DOMAIN-SUFFIX,paypal.net.cn
+DOMAIN-SUFFIX,paypal.org.cn
+DOMAIN-SUFFIX,qianwen.com
+DOMAIN-SUFFIX,shanghaidisneyresort.com
+DOMAIN-SUFFIX,siliconflow.cn
+DOMAIN-SUFFIX,sportsteam368.com
+DOMAIN-SUFFIX,sportsteam7777.com
+DOMAIN-SUFFIX,starryblu.com
+DOMAIN-SUFFIX,stepfun.com
+DOMAIN-SUFFIX,tongyi.com
+DOMAIN-SUFFIX,volces.com
+DOMAIN-SUFFIX,z.ai
+DOMAIN-SUFFIX,zhipuai.cn
+DOMAIN,cache.video.iqiyi.com
