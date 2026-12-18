@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "rules": [
+    {
+      "domain_suffix": [
+        "lazada.com",
+        "mercadolibre.com",
+        "mercari.com",
+        "newegg.com",
+        "poshmark.com",
+        "rakuten.co.jp",
+        "temu.com",
+        "wayfair.com"
+      ]
+    }
+  ]
+}

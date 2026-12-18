@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "rules": [
+    {
+      "domain": [
+        "ads.tiktok.com",
+        "analytics.tiktok.com",
+        "business-api.tiktok.com",
+        "business.tiktok.com"
+      ]
+    }
+  ]
+}

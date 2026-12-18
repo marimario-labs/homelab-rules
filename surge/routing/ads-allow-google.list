@@ -1,0 +1,13 @@
+# Profile: ads-allow-google (routing)
+# Source: https://github.com/marimario-labs/homelab-rules
+# Total: 9
+
+DOMAIN-SUFFIX,google-analytics.com
+DOMAIN-SUFFIX,googleadservices.com
+DOMAIN-SUFFIX,googletagmanager.com
+DOMAIN,ads.google.com
+DOMAIN,adtrafficquality.google.com
+DOMAIN,adwords.google.com
+DOMAIN,analytics.google.com
+DOMAIN,marketingplatform.google.com
+DOMAIN,tagmanager.google.com
