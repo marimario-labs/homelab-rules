@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "rules": [
+    {
+      "domain_suffix": [
+        "myshopify.com",
+        "shopify.com",
+        "shopifycdn.com",
+        "shopifysvc.com"
+      ]
+    }
+  ]
+}

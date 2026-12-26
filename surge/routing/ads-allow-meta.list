@@ -1,0 +1,10 @@
+# Profile: ads-allow-meta (routing)
+# Source: https://github.com/marimario-labs/homelab-rules
+# Total: 6
+
+DOMAIN,adsmanager.facebook.com
+DOMAIN,an.facebook.com
+DOMAIN,business.facebook.com
+DOMAIN,connect.facebook.net
+DOMAIN,graph.facebook.com
+DOMAIN,pixel.facebook.com

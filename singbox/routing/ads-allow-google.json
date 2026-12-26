@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "rules": [
+    {
+      "domain": [
+        "ads.google.com",
+        "adtrafficquality.google.com",
+        "adwords.google.com",
+        "analytics.google.com",
+        "marketingplatform.google.com",
+        "tagmanager.google.com"
+      ],
+      "domain_suffix": [
+        "google-analytics.com",
+        "googleadservices.com",
+        "googletagmanager.com"
+      ]
+    }
+  ]
+}

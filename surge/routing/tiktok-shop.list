@@ -1,0 +1,16 @@
+# Profile: tiktok-shop (routing)
+# Source: https://github.com/marimario-labs/homelab-rules
+# Total: 12
+
+DOMAIN-SUFFIX,affiliate.tiktokglobalshop.com
+DOMAIN-SUFFIX,partner.tiktokshop.com
+DOMAIN-SUFFIX,seller-id.tiktok.com
+DOMAIN-SUFFIX,seller-my.tiktok.com
+DOMAIN-SUFFIX,seller-ph.tiktok.com
+DOMAIN-SUFFIX,seller-th.tiktok.com
+DOMAIN-SUFFIX,seller-uk.tiktok.com
+DOMAIN-SUFFIX,seller-us.tiktok.com
+DOMAIN-SUFFIX,seller-vn.tiktok.com
+DOMAIN-SUFFIX,seller.tiktok.com
+DOMAIN-SUFFIX,tiktokglobalshop.com
+DOMAIN-SUFFIX,tiktokshop.com

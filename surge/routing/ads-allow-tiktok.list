@@ -1,0 +1,8 @@
+# Profile: ads-allow-tiktok (routing)
+# Source: https://github.com/marimario-labs/homelab-rules
+# Total: 4
+
+DOMAIN,ads.tiktok.com
+DOMAIN,analytics.tiktok.com
+DOMAIN,business-api.tiktok.com
+DOMAIN,business.tiktok.com

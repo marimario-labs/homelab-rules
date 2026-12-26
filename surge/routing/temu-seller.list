@@ -1,0 +1,6 @@
+# Profile: temu-seller (routing)
+# Source: https://github.com/marimario-labs/homelab-rules
+# Total: 2
+
+DOMAIN-SUFFIX,agentseller.temu.com
+DOMAIN-SUFFIX,seller.temu.com

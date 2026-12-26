@@ -1,0 +1,6 @@
+# Profile: ads-allow-cn (routing)
+# Source: https://github.com/marimario-labs/homelab-rules
+# Total: 2
+
+DOMAIN-SUFFIX,ad.toutiao.com
+DOMAIN-SUFFIX,e.qq.com

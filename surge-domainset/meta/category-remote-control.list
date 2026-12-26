@@ -1,0 +1,12 @@
+# Profile: meta/category-remote-control (Surge DOMAIN-SET)
+# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-remote-control.list
+# Total: 8
+
+.anydesk.com
+.nomachine.com
+.rustdesk.com
+.teamviewer.cn
+.teamviewer.com
+.teamviewer.us
+client-teamviewer-com.trafficmanager.net
+teamviewer.com.cdn.cloudflare.net

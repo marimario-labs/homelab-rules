@@ -1,0 +1,10 @@
+# Profile: marketplaces (routing)
+# Source: https://github.com/marimario-labs/homelab-rules
+# Total: 6
+
+.mercadolibre.com
+.mercari.com
+.newegg.com
+.poshmark.com
+.rakuten.co.jp
+.wayfair.com

@@ -1,0 +1,6 @@
+# Profile: aliexpress (routing)
+# Source: https://github.com/marimario-labs/homelab-rules
+# Total: 2
+
++.aliexpress.com
++.aliexpress.us
