@@ -146,27 +146,6 @@ categories:
             - process_path_regex:
                 - '^/Applications/UURemote\.app/'
 
-  fingerprint_browser:
-    policy_key: transit
-    enabled_by_default: true
-    apps:
-      adspower:
-        macos:
-          surge:
-            - 'SunBrowser*'
-            - 'FlowerBrowser*'
-          mihomo:
-            - name_wildcard: 'SunBrowser*'
-            - name_wildcard: 'FlowerBrowser*'
-          singbox:
-            - process_path_regex:
-                - '/SunBrowser\.app/'
-                - '/FlowerBrowser\.app/'
-        windows:
-          names:
-            - SunBrowser.exe
-            - FlowerBrowser.exe
-
   ai_desktop:
     policy_key: ai
     enabled_by_default: true
