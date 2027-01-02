@@ -1,0 +1,12 @@
+# Profile: ecommerce-buyer (routing)
+# Source: https://github.com/marimario-labs/homelab-rules
+# Total: 8
+
+DOMAIN-SUFFIX,lazada.com
+DOMAIN-SUFFIX,mercadolibre.com
+DOMAIN-SUFFIX,mercari.com
+DOMAIN-SUFFIX,newegg.com
+DOMAIN-SUFFIX,poshmark.com
+DOMAIN-SUFFIX,rakuten.co.jp
+DOMAIN-SUFFIX,temu.com
+DOMAIN-SUFFIX,wayfair.com

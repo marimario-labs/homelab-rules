@@ -1,0 +1,13 @@
+# Profile: ads-allow-google (routing)
+# Source: https://github.com/marimario-labs/homelab-rules
+# Total: 9
+
++.google-analytics.com
++.googleadservices.com
++.googletagmanager.com
+ads.google.com
+adtrafficquality.google.com
+adwords.google.com
+analytics.google.com
+marketingplatform.google.com
+tagmanager.google.com

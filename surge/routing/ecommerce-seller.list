@@ -1,0 +1,16 @@
+# Profile: ecommerce-seller (routing)
+# Source: https://github.com/marimario-labs/homelab-rules
+# Total: 12
+
+DOMAIN-SUFFIX,agentseller.temu.com
+DOMAIN-SUFFIX,gsp.lazada.com
+DOMAIN-SUFFIX,lazada-seller.cn
+DOMAIN-SUFFIX,login.lazada.com
+DOMAIN-SUFFIX,seller.temu.com
+DOMAIN-SUFFIX,sellercenter.lazada.co.id
+DOMAIN-SUFFIX,sellercenter.lazada.co.th
+DOMAIN-SUFFIX,sellercenter.lazada.com
+DOMAIN-SUFFIX,sellercenter.lazada.com.my
+DOMAIN-SUFFIX,sellercenter.lazada.com.ph
+DOMAIN-SUFFIX,sellercenter.lazada.sg
+DOMAIN-SUFFIX,sellercenter.lazada.vn

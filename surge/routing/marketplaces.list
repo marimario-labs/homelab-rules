@@ -1,0 +1,10 @@
+# Profile: marketplaces (routing)
+# Source: https://github.com/marimario-labs/homelab-rules
+# Total: 6
+
+DOMAIN-SUFFIX,mercadolibre.com
+DOMAIN-SUFFIX,mercari.com
+DOMAIN-SUFFIX,newegg.com
+DOMAIN-SUFFIX,poshmark.com
+DOMAIN-SUFFIX,rakuten.co.jp
+DOMAIN-SUFFIX,wayfair.com

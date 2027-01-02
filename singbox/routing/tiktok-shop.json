@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "rules": [
+    {
+      "domain_suffix": [
+        "affiliate.tiktokglobalshop.com",
+        "partner.tiktokshop.com",
+        "seller-id.tiktok.com",
+        "seller-my.tiktok.com",
+        "seller-ph.tiktok.com",
+        "seller-th.tiktok.com",
+        "seller-uk.tiktok.com",
+        "seller-us.tiktok.com",
+        "seller-vn.tiktok.com",
+        "seller.tiktok.com",
+        "tiktokglobalshop.com",
+        "tiktokshop.com"
+      ]
+    }
+  ]
+}

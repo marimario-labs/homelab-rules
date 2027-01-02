@@ -1,0 +1,10 @@
+# Profile: ebay (routing)
+# Source: https://github.com/marimario-labs/homelab-rules
+# Total: 6
+
+DOMAIN-SUFFIX,ebay.co.uk
+DOMAIN-SUFFIX,ebay.com
+DOMAIN-SUFFIX,ebay.de
+DOMAIN-SUFFIX,ebayimg.com
+DOMAIN-SUFFIX,ebayinc.com
+DOMAIN-SUFFIX,ebaystatic.com

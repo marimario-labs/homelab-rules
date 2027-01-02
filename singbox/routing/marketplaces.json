@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "rules": [
+    {
+      "domain_suffix": [
+        "mercadolibre.com",
+        "mercari.com",
+        "newegg.com",
+        "poshmark.com",
+        "rakuten.co.jp",
+        "wayfair.com"
+      ]
+    }
+  ]
+}

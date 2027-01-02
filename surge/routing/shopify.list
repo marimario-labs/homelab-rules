@@ -1,0 +1,8 @@
+# Profile: shopify (routing)
+# Source: https://github.com/marimario-labs/homelab-rules
+# Total: 4
+
+DOMAIN-SUFFIX,myshopify.com
+DOMAIN-SUFFIX,shopify.com
+DOMAIN-SUFFIX,shopifycdn.com
+DOMAIN-SUFFIX,shopifysvc.com
